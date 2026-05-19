@@ -9,12 +9,16 @@ export function Controls({ enabled = true }: ControlsProps) {
     <OrbitControls
       enabled={enabled}
       enablePan={false}
-      minDistance={2}
-      maxDistance={10}
-      maxPolarAngle={Math.PI * 0.85}
-      minPolarAngle={Math.PI * 0.1}
-      dampingFactor={0.05}
+      minDistance={1.8}
+      maxDistance={12}
+      maxPolarAngle={Math.PI * 0.8}
+      minPolarAngle={Math.PI * 0.15}
+      dampingFactor={0.08}
       enableDamping
+      rotateSpeed={0.7}
+      zoomSpeed={0.8}
+      /* Touch-friendly: smoother on mobile */
+      touches={{ ONE: 0, TWO: 2 }}
     />
   );
 }

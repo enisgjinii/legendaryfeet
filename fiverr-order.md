@@ -1,0 +1,3 @@
+This includes setting up the provided ASSET.glb inside a Three.js / React Three Fiber environment, preparing the model hierarchy where possible, creating the closed-box starting view, subtle idle motion, click/tap interaction, separate latch and lid animation, camera transition into the open-box showcase view, basic inspection controls, sound trigger, mobile haptic trigger where supported, mobile/browser optimization, and clean Replit-ready source code.
+
+This offer covers the agreed animation flow only. Advanced clickable supplies, extra screens, new app features, additional UI systems, or major changes after approval would be handled separately as a future phase.
