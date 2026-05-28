@@ -1,9 +1,13 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Collapse from '@mui/material/Collapse';
+import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Slider from '@mui/material/Slider';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import type { LidTuning } from '../scene/AssetModel';
 
 interface LidTuningPanelProps {
@@ -11,6 +15,7 @@ interface LidTuningPanelProps {
   tuning: LidTuning;
   onChange: (next: LidTuning) => void;
   onReset: () => void;
+  onToggle: () => void;
 }
 
 interface TuneRowProps {
@@ -28,8 +33,17 @@ function TuneRow({ label, min, max, step, value, onChange, decimals = 3 }: TuneR
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, mb: 0.75 }}>
-        <Typography variant="caption" sx={{ color: 'common.white', letterSpacing: 0.6, textTransform: 'uppercase' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: 'common.white',
+            letterSpacing: 0.4,
+            textTransform: 'uppercase',
+            fontSize: 10.5,
+            lineHeight: 1.2,
+          }}
+        >
           {label}
         </Typography>
         <TextField
@@ -46,15 +60,16 @@ function TuneRow({ label, min, max, step, value, onChange, decimals = 3 }: TuneR
               color: '#f7f8fb',
               fontSize: 12,
               fontVariantNumeric: 'tabular-nums',
-              padding: '6px 8px',
+              padding: '5px 7px',
               textAlign: 'right',
-              width: 88,
+              width: 68,
             },
           }}
           sx={{
-            width: 96,
+            width: 76,
             '& .MuiOutlinedInput-root': {
-              bgcolor: 'rgba(255,255,255,0.04)',
+              bgcolor: 'rgba(255,255,255,0.08)',
+              borderRadius: 2,
             },
           }}
         />
@@ -66,6 +81,11 @@ function TuneRow({ label, min, max, step, value, onChange, decimals = 3 }: TuneR
         step={step}
         value={value}
         onChange={(_event, nextValue) => onChange(nextValue as number)}
+        sx={{
+          py: 0.25,
+          '& .MuiSlider-thumb': { width: 12, height: 12 },
+          '& .MuiSlider-track, & .MuiSlider-rail': { height: 2 },
+        }}
       />
     </Box>
   );
@@ -74,101 +94,141 @@ function TuneRow({ label, min, max, step, value, onChange, decimals = 3 }: TuneR
 const toDegrees = (value: number) => (value * 180) / Math.PI;
 const toRadians = (value: number) => (value * Math.PI) / 180;
 
-export function LidTuningPanel({ open, tuning, onChange, onReset }: LidTuningPanelProps) {
-  if (!open) return null;
-
+export function LidTuningPanel({ open, tuning, onChange, onReset, onToggle }: LidTuningPanelProps) {
   return (
     <Box
       sx={{
         position: 'absolute',
-        left: { xs: 12, sm: 24 },
-        top: { xs: 132, sm: 96 },
+        top: { xs: 144, sm: '50%' },
+        right: { xs: 12, sm: 86, md: 98 },
+        left: { xs: 12, sm: 'auto' },
+        transform: { xs: 'none', sm: 'translateY(-50%)' },
         zIndex: 12,
-        width: { xs: 'calc(100vw - 24px)', sm: 340 },
-        maxHeight: 'calc(100vh - 180px)',
-        overflowY: 'auto',
-        border: '1px solid rgba(255,255,255,0.16)',
-        borderRadius: 2,
-        bgcolor: 'rgba(8,12,20,0.82)',
-        boxShadow: '0 18px 50px rgba(0,0,0,0.3)',
-        backdropFilter: 'blur(14px)',
-        p: 2,
+        width: { xs: 'calc(100vw - 24px)', sm: open ? 300 : 230, md: open ? 320 : 240 },
+        maxHeight: { xs: 'calc(100vh - 210px)', sm: 'min(68vh, 560px)' },
+        overflow: 'hidden',
+        border: '1px solid rgba(255,255,255,0.42)',
+        borderRadius: 4,
+        bgcolor: 'rgba(18,24,38,0.42)',
+        boxShadow: '0 20px 60px rgba(31,38,75,0.2), inset 0 1px 0 rgba(255,255,255,0.42)',
+        backdropFilter: 'blur(24px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+        transition: 'width 220ms ease, transform 220ms ease, background-color 220ms ease',
       }}
     >
-      <Typography variant="subtitle2" sx={{ color: 'common.white', mb: 0.5, letterSpacing: 1, textTransform: 'uppercase' }}>
-        Lid Tuning
-      </Typography>
-      <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.62)', display: 'block', mb: 2 }}>
-        Adjust the lid pose live until it sits where you want.
-      </Typography>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1.5,
+          px: 1.5,
+          py: 1.25,
+        }}
+      >
+        <Box>
+          <Typography variant="subtitle2" sx={{ color: 'common.white', letterSpacing: 1, textTransform: 'uppercase', fontSize: 12 }}>
+            Lid Tuning
+          </Typography>
+          <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.68)', display: { xs: 'none', sm: 'block' }, fontSize: 11 }}>
+            Adjust the lid pose live.
+          </Typography>
+        </Box>
+        <IconButton
+          aria-label={open ? 'Collapse lid tuning' : 'Expand lid tuning'}
+          size="small"
+          onClick={onToggle}
+          sx={{
+            color: 'common.white',
+            width: 34,
+            height: 34,
+            border: '1px solid rgba(255,255,255,0.28)',
+            bgcolor: 'rgba(255,255,255,0.08)',
+            backdropFilter: 'blur(10px)',
+            '&:hover': { bgcolor: 'rgba(255,255,255,0.16)' },
+          }}
+        >
+          {open ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
+        </IconButton>
+      </Box>
 
-      <Stack spacing={1.5}>
-        <TuneRow
-          label="Closed Rotation"
-          min={-180}
-          max={180}
-          step={1}
-          decimals={3}
-          value={(tuning.closedRotation * 180) / Math.PI}
-          onChange={(value) => onChange({ ...tuning, closedRotation: (value * Math.PI) / 180 })}
-        />
-        <TuneRow
-          label="Closed X"
-          min={-0.2}
-          max={0.2}
-          step={0.001}
-          value={tuning.closedPosition[0]}
-          onChange={(value) => onChange({ ...tuning, closedPosition: [value, tuning.closedPosition[1], tuning.closedPosition[2]] })}
-        />
-        <TuneRow
-          label="Closed Y"
-          min={-0.1}
-          max={0.2}
-          step={0.001}
-          value={tuning.closedPosition[1]}
-          onChange={(value) => onChange({ ...tuning, closedPosition: [tuning.closedPosition[0], value, tuning.closedPosition[2]] })}
-        />
-        <TuneRow
-          label="Closed Z"
-          min={-0.2}
-          max={0.2}
-          step={0.001}
-          value={tuning.closedPosition[2]}
-          onChange={(value) => onChange({ ...tuning, closedPosition: [tuning.closedPosition[0], tuning.closedPosition[1], value] })}
-        />
-        <TuneRow
-          label="Hinge X"
-          min={-0.2}
-          max={0.2}
-          step={0.001}
-          value={tuning.hingePosition[0]}
-          onChange={(value) => onChange({ ...tuning, hingePosition: [value, tuning.hingePosition[1], tuning.hingePosition[2]] })}
-        />
-        <TuneRow
-          label="Hinge Y"
-          min={-0.1}
-          max={0.2}
-          step={0.001}
-          value={tuning.hingePosition[1]}
-          onChange={(value) => onChange({ ...tuning, hingePosition: [tuning.hingePosition[0], value, tuning.hingePosition[2]] })}
-        />
-        <TuneRow
-          label="Hinge Z"
-          min={-0.2}
-          max={0.2}
-          step={0.001}
-          value={tuning.hingePosition[2]}
-          onChange={(value) => onChange({ ...tuning, hingePosition: [tuning.hingePosition[0], tuning.hingePosition[1], value] })}
-        />
-        <TuneRow
-          label="Bottom Hinge Left Rot X"
-          min={-360}
-          max={360}
-          step={1}
-          decimals={3}
-          value={toDegrees(tuning.bottomHingeLeftRotation[0])}
-          onChange={(value) => onChange({ ...tuning, bottomHingeLeftRotation: [toRadians(value), tuning.bottomHingeLeftRotation[1], tuning.bottomHingeLeftRotation[2]] })}
-        />
+      <Collapse in={open} timeout={240} unmountOnExit>
+        <Stack
+          spacing={1.15}
+          sx={{
+            maxHeight: { xs: 'calc(100vh - 305px)', sm: 'min(52vh, 430px)' },
+            overflowY: 'auto',
+            px: 1.5,
+            pb: 1.5,
+            scrollbarWidth: 'thin',
+          }}
+        >
+          <TuneRow
+            label="Closed Rotation"
+            min={-180}
+            max={180}
+            step={1}
+            decimals={3}
+            value={(tuning.closedRotation * 180) / Math.PI}
+            onChange={(value) => onChange({ ...tuning, closedRotation: (value * Math.PI) / 180 })}
+          />
+          <TuneRow
+            label="Closed X"
+            min={-0.2}
+            max={0.2}
+            step={0.001}
+            value={tuning.closedPosition[0]}
+            onChange={(value) => onChange({ ...tuning, closedPosition: [value, tuning.closedPosition[1], tuning.closedPosition[2]] })}
+          />
+          <TuneRow
+            label="Closed Y"
+            min={-0.1}
+            max={0.2}
+            step={0.001}
+            value={tuning.closedPosition[1]}
+            onChange={(value) => onChange({ ...tuning, closedPosition: [tuning.closedPosition[0], value, tuning.closedPosition[2]] })}
+          />
+          <TuneRow
+            label="Closed Z"
+            min={-0.2}
+            max={0.2}
+            step={0.001}
+            value={tuning.closedPosition[2]}
+            onChange={(value) => onChange({ ...tuning, closedPosition: [tuning.closedPosition[0], tuning.closedPosition[1], value] })}
+          />
+          <TuneRow
+            label="Hinge X"
+            min={-0.2}
+            max={0.2}
+            step={0.001}
+            value={tuning.hingePosition[0]}
+            onChange={(value) => onChange({ ...tuning, hingePosition: [value, tuning.hingePosition[1], tuning.hingePosition[2]] })}
+          />
+          <TuneRow
+            label="Hinge Y"
+            min={-0.1}
+            max={0.2}
+            step={0.001}
+            value={tuning.hingePosition[1]}
+            onChange={(value) => onChange({ ...tuning, hingePosition: [tuning.hingePosition[0], value, tuning.hingePosition[2]] })}
+          />
+          <TuneRow
+            label="Hinge Z"
+            min={-0.2}
+            max={0.2}
+            step={0.001}
+            value={tuning.hingePosition[2]}
+            onChange={(value) => onChange({ ...tuning, hingePosition: [tuning.hingePosition[0], tuning.hingePosition[1], value] })}
+          />
+          <TuneRow
+            label="Bottom Hinge Left Rot X"
+            min={-360}
+            max={360}
+            step={1}
+            decimals={3}
+            value={toDegrees(tuning.bottomHingeLeftRotation[0])}
+            onChange={(value) => onChange({ ...tuning, bottomHingeLeftRotation: [toRadians(value), tuning.bottomHingeLeftRotation[1], tuning.bottomHingeLeftRotation[2]] })}
+          />
         <TuneRow
           label="Bottom Hinge Left Rot Y"
           min={-360}
@@ -230,16 +290,15 @@ export function LidTuningPanel({ open, tuning, onChange, onReset }: LidTuningPan
           value={tuning.bottomHingeRightYOffset}
           onChange={(value) => onChange({ ...tuning, bottomHingeRightYOffset: value })}
         />
-      </Stack>
-
-      <Button
-        fullWidth
-        variant="outlined"
-        onClick={onReset}
-        sx={{ mt: 2 }}
-      >
-        Reset Lid Tuning
-      </Button>
+          <Button
+            fullWidth
+            variant="outlined"
+            onClick={onReset}
+          >
+            Reset Lid Tuning
+          </Button>
+        </Stack>
+      </Collapse>
     </Box>
   );
 }

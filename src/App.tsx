@@ -1,16 +1,20 @@
-import { useState, useCallback, useMemo, useRef } from 'react';
+import { lazy, Suspense, useState, useCallback, useMemo, useRef } from 'react';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import LinearProgress from '@mui/material/LinearProgress';
-import { SceneCanvas, type ViewerState } from './components/scene/SceneCanvas';
+import type { ViewerState } from './components/scene/SceneCanvas';
 import type { LidTuning, SupplyTarget } from './components/scene/AssetModel';
 import { DEFAULT_LID_TUNING } from './components/scene/lidTuning';
 import { HintChip } from './components/ui/HintChip';
 import { LidTuningPanel } from './components/ui/LidTuningPanel';
 import { StatusBadge } from './components/ui/StatusBadge';
 import { ViewerToolbar } from './components/ui/ViewerToolbar';
+
+const SceneCanvas = lazy(() => import('./components/scene/SceneCanvas').then((module) => ({
+  default: module.SceneCanvas,
+})));
 
 export type BackgroundPresetId = 'studio' | 'classroom' | 'gallery' | 'paper';
 export type ViewerThemeMode = 'light' | 'dark';
@@ -59,19 +63,22 @@ function App() {
   const [isOpen, setIsOpen] = useState(false);
   const [viewerState, setViewerState] = useState<ViewerState>('loading');
   const [lastSupplyTarget, setLastSupplyTarget] = useState<string | null>(null);
-  const [background, setBackground] = useState<BackgroundPresetId>('studio');
-  const [themeMode, setThemeMode] = useState<ViewerThemeMode>('dark');
+  const [background, setBackground] = useState<BackgroundPresetId>('paper');
+  const [themeMode, setThemeMode] = useState<ViewerThemeMode>('light');
   const [canRecord, setCanRecord] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isRotationEnabled, setIsRotationEnabled] = useState(true);
-  const [isTuningOpen, setIsTuningOpen] = useState(true);
+  const [isTuningOpen, setIsTuningOpen] = useState(false);
   const [lidTuning, setLidTuning] = useState<LidTuning>(DEFAULT_LID_TUNING);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
 
   const handleOpen = useCallback(() => setIsOpen(true), []);
-  const handleClose = useCallback(() => setIsOpen(false), []);
+  const handleClose = useCallback(() => {
+    setIsOpen(false);
+    setLastSupplyTarget(null);
+  }, []);
   const handleViewerStateChange = useCallback((state: ViewerState) => {
     setViewerState(state);
     if (state === 'closed' || state === 'ready') {
@@ -84,6 +91,8 @@ function App() {
   const isBusy = viewerState === 'loading' || viewerState === 'opening' || viewerState === 'closing';
   const selectedBackground = BACKGROUND_PRESETS[background];
   const isLightTheme = themeMode === 'light';
+  const overlayTextColor = isLightTheme ? '#172033' : '#ffffff';
+  const subtleTextColor = isLightTheme ? 'rgba(23,32,51,0.54)' : 'rgba(255,255,255,0.3)';
   const appTheme = useMemo(
     () => createTheme({
       palette: {
@@ -110,6 +119,12 @@ function App() {
   const handleSupplyTarget = useCallback((target: SupplyTarget) => {
     setLastSupplyTarget(target.label);
   }, []);
+
+  const interactionText = isBusy
+    ? 'Preparing Interactive Model'
+    : lastSupplyTarget
+      ? `Target ready: ${lastSupplyTarget}`
+      : 'Drag to Orbit • Scroll to Zoom • Tap Box to Open & Reveal Content';
 
   const handleScreenshot = useCallback(() => {
     const canvas = canvasRef.current;
@@ -192,15 +207,18 @@ function App() {
 
         {/* Three.js Canvas */}
         <Box sx={{ position: 'absolute', inset: 0, zIndex: 1 }}>
-          <SceneCanvas
-            lidTuning={lidTuning}
-            rotationEnabled={isRotationEnabled}
+          <Suspense fallback={null}>
+            <SceneCanvas
+              lidTuning={lidTuning}
+              rotationEnabled={isRotationEnabled}
             onOpen={handleOpen}
             onClose={handleClose}
+            onSupplyTargetClear={() => setLastSupplyTarget(null)}
             onSupplyTarget={handleSupplyTarget}
             onStateChange={handleViewerStateChange}
             onCanvasReady={handleCanvasReady}
-          />
+            />
+          </Suspense>
         </Box>
 
         <ViewerToolbar
@@ -223,6 +241,7 @@ function App() {
           tuning={lidTuning}
           onChange={setLidTuning}
           onReset={() => setLidTuning(DEFAULT_LID_TUNING)}
+          onToggle={() => setIsTuningOpen((current) => !current)}
         />
 
         {viewerState === 'loading' && (
@@ -268,7 +287,7 @@ function App() {
             variant="h6"
             fontWeight={700}
             letterSpacing={2}
-            sx={{ color: 'common.white', textTransform: 'uppercase' }}
+            sx={{ color: overlayTextColor, textTransform: 'uppercase', textShadow: isLightTheme ? '0 1px 18px rgba(255,255,255,0.7)' : 'none' }}
           >
             3D Viewer
           </Typography>
@@ -302,12 +321,23 @@ function App() {
             justifyContent: 'center',
           }}
         >
-          <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.3)', letterSpacing: 1.5, textTransform: 'uppercase', fontSize: '0.68rem', fontWeight: 500 }}>
-            {isBusy
-              ? 'Preparing Interactive Model'
-              : lastSupplyTarget
-                ? `Target ready: ${lastSupplyTarget}`
-                : 'Drag to Orbit • Scroll to Zoom • Tap Box to Open & Reveal Content'}
+          <Typography
+            key={interactionText}
+            variant="caption"
+            sx={{
+              color: lastSupplyTarget && !isBusy ? '#2563eb' : subtleTextColor,
+              letterSpacing: 1.5,
+              textTransform: 'uppercase',
+              fontSize: '0.68rem',
+              fontWeight: 500,
+              animation: 'targetReadyFade 320ms ease-out',
+              '@keyframes targetReadyFade': {
+                from: { opacity: 0, transform: 'translateY(4px)' },
+                to: { opacity: 1, transform: 'translateY(0)' },
+              },
+            }}
+          >
+            {interactionText}
           </Typography>
         </Box>
       </Box>

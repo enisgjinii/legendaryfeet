@@ -55,9 +55,10 @@ export function ViewerToolbar({
     <Box
       sx={{
         position: 'absolute',
-        top: { xs: 78, sm: 84 },
-        right: { xs: 12, sm: 32 },
+        top: { xs: 86, sm: '50%' },
+        right: { xs: 12, sm: 20, md: 28 },
         left: { xs: 12, sm: 'auto' },
+        transform: { xs: 'none', sm: 'translateY(-50%)' },
         zIndex: 12,
         display: 'flex',
         justifyContent: { xs: 'center', sm: 'flex-end' },
@@ -65,26 +66,43 @@ export function ViewerToolbar({
       }}
     >
       <Stack
-        direction="row"
-        spacing={1}
+        direction={{ xs: 'row', sm: 'column' }}
+        spacing={0.75}
         sx={{
           pointerEvents: 'auto',
           alignItems: 'center',
-          border: '1px solid rgba(255,255,255,0.16)',
-          borderRadius: 2,
-          bgcolor: themeMode === 'dark' ? 'rgba(8,12,20,0.72)' : 'rgba(255,255,255,0.78)',
-          boxShadow: '0 18px 50px rgba(0,0,0,0.25)',
-          backdropFilter: 'blur(14px)',
-          p: 1,
+          border: '1px solid rgba(255,255,255,0.42)',
+          borderRadius: 4,
+          bgcolor: themeMode === 'dark' ? 'rgba(8,12,20,0.48)' : 'rgba(255,255,255,0.38)',
+          boxShadow: '0 18px 50px rgba(31,38,75,0.18), inset 0 1px 0 rgba(255,255,255,0.46)',
+          backdropFilter: 'blur(22px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(22px) saturate(180%)',
+          p: 0.75,
+          maxWidth: { xs: 'calc(100vw - 24px)', sm: 58 },
+          overflowX: { xs: 'auto', sm: 'visible' },
         }}
       >
-        <FormControl size="small" sx={{ minWidth: 128 }}>
-          <InputLabel id="background-select-label">Background</InputLabel>
+        <FormControl size="small" sx={{ minWidth: { xs: 108, sm: 42 }, width: { xs: 118, sm: 42 } }}>
+          <InputLabel id="background-select-label" sx={{ display: { xs: 'block', sm: 'none' } }}>Background</InputLabel>
           <Select
             labelId="background-select-label"
             value={background}
             label="Background"
             onChange={(event) => onBackgroundChange(event.target.value as BackgroundPresetId)}
+            sx={{
+              borderRadius: 2.5,
+              '& .MuiSelect-select': {
+                px: { xs: 1.25, sm: 0.5 },
+                py: 0.85,
+                minHeight: 20,
+                textAlign: { xs: 'left', sm: 'center' },
+                fontSize: { xs: 12, sm: 0 },
+                color: { xs: 'inherit', sm: 'transparent' },
+              },
+              '& .MuiSelect-icon': {
+                right: { xs: 7, sm: 10 },
+              },
+            }}
           >
             {BACKGROUND_OPTIONS.map((option) => (
               <MenuItem key={option.value} value={option.value}>
@@ -100,7 +118,7 @@ export function ViewerToolbar({
             variant="outlined"
             size="small"
             onClick={onThemeToggle}
-            sx={{ minWidth: 38, px: 1 }}
+            sx={{ minWidth: 42, width: 42, height: 38, px: 0, borderRadius: 2.5 }}
           >
             {themeMode === 'dark' ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
           </Button>
@@ -112,7 +130,7 @@ export function ViewerToolbar({
             variant={isTuningOpen ? 'contained' : 'outlined'}
             size="small"
             onClick={onToggleTuning}
-            sx={{ minWidth: 38, px: 1 }}
+            sx={{ minWidth: 42, width: 42, height: 38, px: 0, borderRadius: 2.5 }}
           >
             <TuneIcon fontSize="small" />
           </Button>
@@ -124,7 +142,7 @@ export function ViewerToolbar({
             variant={isRotationEnabled ? 'contained' : 'outlined'}
             size="small"
             onClick={onToggleRotation}
-            sx={{ minWidth: 38, px: 1 }}
+            sx={{ minWidth: 42, width: 42, height: 38, px: 0, borderRadius: 2.5 }}
           >
             <ThreeDRotationIcon fontSize="small" />
           </Button>
@@ -136,7 +154,7 @@ export function ViewerToolbar({
             variant="outlined"
             size="small"
             onClick={onScreenshot}
-            sx={{ minWidth: 38, px: 1 }}
+            sx={{ minWidth: 42, width: 42, height: 38, px: 0, borderRadius: 2.5 }}
           >
             <CameraAltIcon fontSize="small" />
           </Button>
@@ -151,7 +169,7 @@ export function ViewerToolbar({
               disabled={!canRecord}
               size="small"
               onClick={onToggleRecording}
-              sx={{ minWidth: 38, px: 1 }}
+              sx={{ minWidth: 42, width: 42, height: 38, px: 0, borderRadius: 2.5 }}
             >
               {isRecording ? <StopCircleIcon fontSize="small" /> : <FiberManualRecordIcon fontSize="small" />}
             </Button>

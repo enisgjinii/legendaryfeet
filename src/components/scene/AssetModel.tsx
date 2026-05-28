@@ -63,6 +63,7 @@ interface AssetModelProps {
   rotationEnabled?: boolean;
   onOpen?: () => void;
   onClose?: () => void;
+  onSupplyTargetClear?: () => void;
   onSupplyTarget?: (target: SupplyTarget) => void;
   onStateChange?: (state: ViewerState) => void;
 }
@@ -108,6 +109,13 @@ type MeshSpec = {
   onClick?: (event: ThreeEvent<MouseEvent>) => void;
 };
 
+type SupplyHoverTarget = {
+  id: SupplyTargetId;
+  object: THREE.Object3D;
+  restingY: number;
+  restingZ: number;
+};
+
 const POS = {
   base: [0, 0.00899727363139391, 0.00006998330354690552],
   bottomHingeLeft: [-0.13609696924686432, 0.01813346892595291, -0.11571620404720306],
@@ -149,6 +157,12 @@ const withYOffset = (
 
 const CLOSED_ROOT_ROTATION = { x: -0.18, y: 0.06, z: 0 };
 const OPEN_ROOT_ROTATION = { x: 0.12, y: Math.PI * 0.14, z: 0 };
+const SELECTED_SUPPLY_LIFT = 0.014;
+const SELECTED_SUPPLY_FORWARD_OFFSET = 0.052;
+const SUPPLY_COLLISION_CLEARANCE = 0.006;
+const SUPPLY_COLLISION_FORWARD_STEP = 0.012;
+const SUPPLY_COLLISION_MAX_STEPS = 8;
+const SUPPLY_SELECT_DURATION = 0.34;
 
 const ModelMesh = forwardRef<THREE.Mesh, MeshSpec>(function ModelMesh(
   { mesh, material, position, rotation, onClick },
@@ -177,6 +191,7 @@ export function AssetModel({
   rotationEnabled = true,
   onOpen,
   onClose,
+  onSupplyTargetClear,
   onSupplyTarget,
   onStateChange,
 }: AssetModelProps) {
@@ -201,6 +216,10 @@ export function AssetModel({
   const isHovered = useRef(false);
   const masterTlRef = useRef<gsap.core.Timeline | null>(null);
   const stateRef = useRef<InteractionState>('closed');
+  const selectedSupplyBoundsRef = useRef(new THREE.Box3());
+  const neighborSupplyBoundsRef = useRef(new THREE.Box3());
+  const selectedSupplyTweenRef = useRef<gsap.core.Tween | null>(null);
+  const selectedSupplyTargetIdRef = useRef<SupplyTargetId | null>(null);
 
   const [hovered, setHovered] = useState(false);
   const [selectedSupplyTargetId, setSelectedSupplyTargetId] = useState<SupplyTargetId | null>(null);
@@ -268,6 +287,7 @@ export function AssetModel({
   }, []);
 
   const resetMovingParts = useCallback(() => {
+    selectedSupplyTweenRef.current?.kill();
     latchLeftRef.current.position.set(...POS.latchLeft);
     latchRightRef.current.position.set(...POS.latchRight);
     lidAssemblyRef.current.position.set(...lidTuning.closedPosition);
@@ -298,9 +318,78 @@ export function AssetModel({
     rulerRef.current.rotation.set(0, 0, 0);
   }, [lidRelPos, lidTuning.closedPosition, lidTuning.closedRotation]);
 
+  const getSupplyTargets = useCallback((): SupplyHoverTarget[] => [
+    { id: 'crayons', object: crayonsRef.current, restingY: POS.crayons[1] + 0.03, restingZ: POS.crayons[2] + 0.035 },
+    { id: 'oilPastels', object: oilPastelsRef.current, restingY: POS.oilPastels[1] + 0.026, restingZ: POS.oilPastels[2] + 0.03 },
+    { id: 'markers', object: markersRef.current, restingY: POS.markers[1] + 0.036, restingZ: POS.markers[2] + 0.04 },
+    { id: 'glue', object: glueRef.current, restingY: POS.glue[1] + 0.025, restingZ: POS.glue[2] + 0.024 },
+    { id: 'eraser', object: eraserRef.current, restingY: POS.eraser[1] + 0.031, restingZ: POS.eraser[2] + 0.028 },
+    { id: 'paperClips', object: paperClipsRef.current, restingY: POS.paperClips[1] + 0.037, restingZ: POS.paperClips[2] + 0.032 },
+    { id: 'watercolor', object: waterRef.current, restingY: lidRelPos.waterColor[1] + 0.014, restingZ: lidRelPos.waterColor[2] + 0.018 },
+    { id: 'plasticGlass', object: plasticGlassRef.current, restingY: lidRelPos.plasticGlass[1] + 0.0165, restingZ: lidRelPos.plasticGlass[2] + 0.02 },
+    { id: 'paintBrush', object: paintBrushRef.current, restingY: lidRelPos.paintBrush[1] + 0.019, restingZ: lidRelPos.paintBrush[2] + 0.022 },
+    { id: 'coloredPencils', object: coloredPencilsRef.current, restingY: lidRelPos.coloredPencils[1] + 0.0215, restingZ: lidRelPos.coloredPencils[2] + 0.024 },
+    { id: 'sharpener', object: sharpenerRef.current, restingY: lidRelPos.sharpener[1] + 0.024, restingZ: lidRelPos.sharpener[2] + 0.026 },
+    { id: 'ruler', object: rulerRef.current, restingY: lidRelPos.ruler[1] + 0.0265, restingZ: lidRelPos.ruler[2] + 0.028 },
+  ], [lidRelPos]);
+
+  const resolveCollisionFreeZ = useCallback((
+    selectedTarget: SupplyHoverTarget,
+    supplyTargets: SupplyHoverTarget[],
+    initialZ: number,
+  ) => {
+    selectedTarget.object.position.z = initialZ;
+    groupRef.current.updateMatrixWorld(true);
+
+    for (let step = 0; step < SUPPLY_COLLISION_MAX_STEPS; step += 1) {
+      const selectedBounds = selectedSupplyBoundsRef.current
+        .setFromObject(selectedTarget.object)
+        .expandByScalar(SUPPLY_COLLISION_CLEARANCE);
+      const hasCollision = supplyTargets.some((target) => {
+        if (target.id === selectedTarget.id) return false;
+
+        const neighborBounds = neighborSupplyBoundsRef.current
+          .setFromObject(target.object)
+          .expandByScalar(SUPPLY_COLLISION_CLEARANCE);
+
+        return selectedBounds.intersectsBox(neighborBounds);
+      });
+
+      if (!hasCollision) break;
+
+      selectedTarget.object.position.z += SUPPLY_COLLISION_FORWARD_STEP;
+      groupRef.current.updateMatrixWorld(true);
+    }
+
+    return selectedTarget.object.position.z;
+  }, []);
+
+  const restoreSupplyTargets = useCallback((
+    timeline: gsap.core.Timeline,
+    position = 0,
+  ) => {
+    const supplyTargets = getSupplyTargets();
+
+    timeline.to(
+      supplyTargets.map((target) => target.object.position),
+      {
+        y: (index) => supplyTargets[index]?.restingY ?? 0,
+        z: (index) => supplyTargets[index]?.restingZ ?? 0,
+        duration: 0.32,
+        ease: 'power3.out',
+        overwrite: 'auto',
+      },
+      position,
+    );
+  }, [getSupplyTargets]);
+
   useEffect(() => {
     resetMovingParts();
   }, [resetMovingParts]);
+
+  useEffect(() => {
+    selectedSupplyTargetIdRef.current = selectedSupplyTargetId;
+  }, [selectedSupplyTargetId]);
 
   const handleOpen = useCallback(() => {
     if (stateRef.current !== 'closed') return;
@@ -380,26 +469,28 @@ export function AssetModel({
 
     tl.to(crayonsRef.current.position, {
       y: POS.crayons[1] + 0.03,
-      z: POS.crayons[2] + 0.01,
+      z: POS.crayons[2] + 0.035,
       duration: 0.44,
       ease: 'back.out(1.4)',
     }, '-=0.18');
 
     tl.to(markersRef.current.position, {
       y: POS.markers[1] + 0.036,
-      z: POS.markers[2] + 0.012,
+      z: POS.markers[2] + 0.04,
       duration: 0.44,
       ease: 'back.out(1.4)',
     }, '<+0.04');
 
     tl.to(oilPastelsRef.current.position, {
       y: POS.oilPastels[1] + 0.026,
+      z: POS.oilPastels[2] + 0.03,
       duration: 0.4,
       ease: 'back.out(1.35)',
     }, '<+0.04');
 
     tl.to([glueRef.current.position, eraserRef.current.position, paperClipsRef.current.position], {
       y: (index, target) => target.y + 0.025 + index * 0.006,
+      z: (index, target) => target.z + 0.024 + index * 0.004,
       duration: 0.38,
       stagger: 0.035,
       ease: 'back.out(1.25)',
@@ -414,7 +505,7 @@ export function AssetModel({
       rulerRef.current.position,
     ], {
       y: (index, target) => target.y + 0.014 + index * 0.0025,
-      z: (_index, target) => target.z - 0.004,
+      z: (index, target) => target.z + 0.018 + index * 0.002,
       duration: 0.42,
       stagger: 0.025,
       ease: 'back.out(1.25)',
@@ -447,6 +538,7 @@ export function AssetModel({
     onClose?.();
 
     masterTlRef.current?.kill();
+    selectedSupplyTweenRef.current?.kill();
 
     const isMobile = size.width < 600;
     const baseScale = isMobile ? 3.1 : 4.25;
@@ -460,11 +552,13 @@ export function AssetModel({
       },
     });
 
+    restoreSupplyTargets(tl, 0);
+
     tl.to(lidAssemblyRef.current.rotation, {
       x: lidTuning.closedRotation,
       duration: 0.72,
       ease: 'power3.inOut',
-    });
+    }, '>-0.02');
 
     tl.to(lidAssemblyRef.current.position, {
       x: lidTuning.closedPosition[0],
@@ -506,7 +600,7 @@ export function AssetModel({
 
     masterTlRef.current = tl;
     tl.play(0);
-  }, [camera, lidTuning.closedPosition, lidTuning.closedRotation, onClose, playSound, resetMovingParts, setInteractionState, size.width, vibrate]);
+  }, [camera, lidTuning.closedPosition, lidTuning.closedRotation, onClose, playSound, resetMovingParts, restoreSupplyTargets, setInteractionState, size.width, vibrate]);
 
   const handleToggle = useCallback(() => {
     if (stateRef.current === 'closed') {
@@ -529,9 +623,62 @@ export function AssetModel({
       handleToggle();
       return;
     }
+    if (selectedSupplyTargetIdRef.current === id) {
+      onSupplyTargetClear?.();
+      setSelectedSupplyTargetId(null);
+      return;
+    }
+
     onSupplyTarget?.({ id, label, object: event.object });
     setSelectedSupplyTargetId(id);
-  }, [handleToggle, onSupplyTarget]);
+  }, [handleToggle, onSupplyTarget, onSupplyTargetClear]);
+
+  useEffect(() => {
+    if (stateRef.current !== 'open') return;
+
+    selectedSupplyTweenRef.current?.kill();
+
+    const supplyTargets = getSupplyTargets();
+    const selectedTarget = supplyTargets.find((target) => target.id === selectedSupplyTargetId);
+    const currentPositions = supplyTargets.map((target) => target.object.position.clone());
+
+    supplyTargets.forEach((target) => {
+      target.object.position.y = target.restingY;
+      target.object.position.z = target.restingZ;
+    });
+
+    const selectedY = selectedTarget ? selectedTarget.restingY + SELECTED_SUPPLY_LIFT : null;
+    const selectedZ = selectedTarget
+      ? resolveCollisionFreeZ(
+        selectedTarget,
+        supplyTargets,
+        selectedTarget.restingZ + SELECTED_SUPPLY_FORWARD_OFFSET,
+      )
+      : null;
+
+    supplyTargets.forEach((target, index) => {
+      const currentPosition = currentPositions[index];
+      if (!currentPosition) return;
+      target.object.position.copy(currentPosition);
+    });
+
+    selectedSupplyTweenRef.current = gsap.to(
+      supplyTargets.map((target) => target.object.position),
+      {
+        y: (index) => {
+          const target = supplyTargets[index];
+          return target?.id === selectedSupplyTargetId && selectedY !== null ? selectedY : target?.restingY ?? 0;
+        },
+        z: (index) => {
+          const target = supplyTargets[index];
+          return target?.id === selectedSupplyTargetId && selectedZ !== null ? selectedZ : target?.restingZ ?? 0;
+        },
+        duration: SUPPLY_SELECT_DURATION,
+        ease: 'power3.out',
+        overwrite: 'auto',
+      },
+    );
+  }, [getSupplyTargets, resolveCollisionFreeZ, selectedSupplyTargetId]);
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
@@ -554,30 +701,13 @@ export function AssetModel({
       materials.tray.emissive?.setScalar(0);
     }
 
-    if (stateRef.current === 'open') {
-      const t = state.clock.elapsedTime;
-      const selectedLift = Math.sin(t * 2.2) * 0.004 + 0.01;
-      const applyHover = (id: SupplyTargetId, object: THREE.Object3D, restingY: number) => {
-        object.position.y = restingY + (selectedSupplyTargetId === id ? selectedLift : 0);
-      };
-
-      applyHover('crayons', crayonsRef.current, POS.crayons[1] + 0.03);
-      applyHover('oilPastels', oilPastelsRef.current, POS.oilPastels[1] + 0.026);
-      applyHover('markers', markersRef.current, POS.markers[1] + 0.036);
-      applyHover('glue', glueRef.current, POS.glue[1] + 0.025);
-      applyHover('eraser', eraserRef.current, POS.eraser[1] + 0.031);
-      applyHover('paperClips', paperClipsRef.current, POS.paperClips[1] + 0.037);
-      applyHover('watercolor', waterRef.current, lidRelPos.waterColor[1] + 0.014);
-      applyHover('plasticGlass', plasticGlassRef.current, lidRelPos.plasticGlass[1] + 0.0165);
-      applyHover('paintBrush', paintBrushRef.current, lidRelPos.paintBrush[1] + 0.019);
-      applyHover('coloredPencils', coloredPencilsRef.current, lidRelPos.coloredPencils[1] + 0.0215);
-      applyHover('sharpener', sharpenerRef.current, lidRelPos.sharpener[1] + 0.024);
-      applyHover('ruler', rulerRef.current, lidRelPos.ruler[1] + 0.0265);
-    }
   });
 
   useEffect(() => {
-    return () => { masterTlRef.current?.kill(); };
+    return () => {
+      masterTlRef.current?.kill();
+      selectedSupplyTweenRef.current?.kill();
+    };
   }, []);
 
   const isMobile = size.width < 600;

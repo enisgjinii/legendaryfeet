@@ -14,6 +14,7 @@ interface SceneCanvasProps {
   onCanvasReady?: (canvas: HTMLCanvasElement) => void;
   onOpen?: () => void;
   onClose?: () => void;
+  onSupplyTargetClear?: () => void;
   onSupplyTarget?: (target: SupplyTarget) => void;
   onStateChange?: (state: ViewerState) => void;
 }
@@ -53,6 +54,7 @@ export function SceneCanvas({
   onCanvasReady,
   onOpen,
   onClose,
+  onSupplyTargetClear,
   onSupplyTarget,
   onStateChange,
 }: SceneCanvasProps) {
@@ -78,6 +80,7 @@ export function SceneCanvas({
             soundSrc={soundSrc}
             onOpen={onOpen}
             onClose={onClose}
+            onSupplyTargetClear={onSupplyTargetClear}
             onSupplyTarget={onSupplyTarget}
             onStateChange={onStateChange}
           />
