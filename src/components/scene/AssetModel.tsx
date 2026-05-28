@@ -203,6 +203,7 @@ export function AssetModel({
   const stateRef = useRef<InteractionState>('closed');
 
   const [hovered, setHovered] = useState(false);
+  const [selectedSupplyTargetId, setSelectedSupplyTargetId] = useState<SupplyTargetId | null>(null);
 
   const { nodes, materials } = useGLTF(src) as unknown as GLTFResult;
   const { camera, size } = useThree();
@@ -304,6 +305,7 @@ export function AssetModel({
   const handleOpen = useCallback(() => {
     if (stateRef.current !== 'closed') return;
 
+    setSelectedSupplyTargetId(null);
     setInteractionState('opening');
     idleActive.current = false;
     playSound();
@@ -438,6 +440,7 @@ export function AssetModel({
   const handleClose = useCallback(() => {
     if (stateRef.current !== 'open') return;
 
+    setSelectedSupplyTargetId(null);
     setInteractionState('closing');
     playSound();
     vibrate();
@@ -527,8 +530,8 @@ export function AssetModel({
       return;
     }
     onSupplyTarget?.({ id, label, object: event.object });
-    handleClose();
-  }, [handleClose, handleToggle, onSupplyTarget]);
+    setSelectedSupplyTargetId(id);
+  }, [handleToggle, onSupplyTarget]);
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
@@ -553,19 +556,23 @@ export function AssetModel({
 
     if (stateRef.current === 'open') {
       const t = state.clock.elapsedTime;
-      crayonsRef.current.position.y = POS.crayons[1] + 0.03 + Math.sin(t * 1.8) * 0.003;
-      oilPastelsRef.current.position.y = POS.oilPastels[1] + 0.026 + Math.sin(t * 1.7 + 0.9) * 0.0025;
-      markersRef.current.position.y = POS.markers[1] + 0.036 + Math.sin(t * 1.65 + 1.4) * 0.003;
-      glueRef.current.position.y = POS.glue[1] + 0.025 + Math.sin(t * 1.9 + 0.5) * 0.002;
-      eraserRef.current.position.y = POS.eraser[1] + 0.031 + Math.sin(t * 1.85 + 1.1) * 0.002;
-      paperClipsRef.current.position.y = POS.paperClips[1] + 0.037 + Math.sin(t * 1.75 + 1.7) * 0.002;
+      const selectedLift = Math.sin(t * 2.2) * 0.004 + 0.01;
+      const applyHover = (id: SupplyTargetId, object: THREE.Object3D, restingY: number) => {
+        object.position.y = restingY + (selectedSupplyTargetId === id ? selectedLift : 0);
+      };
 
-      waterRef.current.position.y = lidRelPos.waterColor[1] + 0.014 + Math.sin(t * 1.6) * 0.0018;
-      plasticGlassRef.current.position.y = lidRelPos.plasticGlass[1] + 0.0165 + Math.sin(t * 1.55 + 0.4) * 0.0018;
-      paintBrushRef.current.position.y = lidRelPos.paintBrush[1] + 0.019 + Math.sin(t * 1.5 + 0.8) * 0.0018;
-      coloredPencilsRef.current.position.y = lidRelPos.coloredPencils[1] + 0.0215 + Math.sin(t * 1.45 + 1.2) * 0.0018;
-      sharpenerRef.current.position.y = lidRelPos.sharpener[1] + 0.024 + Math.sin(t * 1.4 + 1.6) * 0.0018;
-      rulerRef.current.position.y = lidRelPos.ruler[1] + 0.0265 + Math.sin(t * 1.35 + 2) * 0.0018;
+      applyHover('crayons', crayonsRef.current, POS.crayons[1] + 0.03);
+      applyHover('oilPastels', oilPastelsRef.current, POS.oilPastels[1] + 0.026);
+      applyHover('markers', markersRef.current, POS.markers[1] + 0.036);
+      applyHover('glue', glueRef.current, POS.glue[1] + 0.025);
+      applyHover('eraser', eraserRef.current, POS.eraser[1] + 0.031);
+      applyHover('paperClips', paperClipsRef.current, POS.paperClips[1] + 0.037);
+      applyHover('watercolor', waterRef.current, lidRelPos.waterColor[1] + 0.014);
+      applyHover('plasticGlass', plasticGlassRef.current, lidRelPos.plasticGlass[1] + 0.0165);
+      applyHover('paintBrush', paintBrushRef.current, lidRelPos.paintBrush[1] + 0.019);
+      applyHover('coloredPencils', coloredPencilsRef.current, lidRelPos.coloredPencils[1] + 0.0215);
+      applyHover('sharpener', sharpenerRef.current, lidRelPos.sharpener[1] + 0.024);
+      applyHover('ruler', rulerRef.current, lidRelPos.ruler[1] + 0.0265);
     }
   });
 
