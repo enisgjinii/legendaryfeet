@@ -93,37 +93,34 @@ An interactive, browser-based **3D product experience** for the **Painter Pals**
 How this viewer sits inside the broader Painter Pals product:
 
 ```mermaid
-C4Context
-  title System Context — Painter Pals 3D Viewer
+flowchart TB
+    Student["Student"]
+    Developer["App Developer"]
+    Viewer["Legendary Feet Viewer"]
+    Host["Replit or static host"]
+    CDN["CDN public assets"]
+    Phase2["Phase 2 app future"]
 
-  Person(student, "Student", "Uses art kit in browser")
-  Person(dev, "App Developer", "Embeds viewer + lesson routes")
-
-  System(viewer, "Legendary Feet Viewer", "R3F + GSAP interactive GLB")
-  System_Ext(replit, "Replit / Host", "Static or Node dev server")
-  System_Ext(cdn, "CDN / public/", "ASSET.glb, sounds, icons")
-  System_Ext(phase2, "Phase 2 App", "Lessons, auth, CMS — future")
-
-  Rel(student, viewer, "Tap, orbit, select supplies")
-  Rel(dev, viewer, "Integrates callbacks")
-  Rel(viewer, cdn, "Fetches GLB")
-  Rel(viewer, replit, "Deployed as SPA")
-  Rel(dev, phase2, "onSupplyTarget → routes")
-  Rel(viewer, phase2, "Events only in Phase 1")
+    Student -->|"tap orbit select"| Viewer
+    Developer -->|"embed callbacks"| Viewer
+    Viewer -->|"fetch GLB"| CDN
+    Viewer -->|"deploy SPA"| Host
+    Developer -->|"supply routes"| Phase2
+    Viewer -.->|"events Phase 1 only"| Phase2
 ```
 
 ### Data flow (assets → pixels)
 
 ```mermaid
 flowchart LR
-  subgraph Static["public/"]
-    GLB["model/ASSET.glb"]
-    SND["sounds/*.mp3"]
+  subgraph Static["public assets"]
+    GLB["model ASSET.glb"]
+    SND["sounds mp3"]
   end
 
   subgraph Load["Load phase"]
-    PRE["useGLTF.preload"]
-    SUS["Suspense + useProgress"]
+    PRE["useGLTF preload"]
+    SUS["Suspense and useProgress"]
   end
 
   subgraph Runtime["Runtime"]
@@ -178,31 +175,33 @@ flowchart LR
 stateDiagram-v2
     direction LR
 
-    [*] --> loading: mount
-    loading --> ready: GLTF parsed
-    loading --> error: load fail (reserved)
+    [*] --> loading
+    loading --> ready
+    loading --> error
 
-    ready --> opening: click box (closed)
-    opening --> open: masterTl onComplete
+    ready --> opening
+    opening --> open
 
-    open --> open: click supply (select)
-    open --> open: click same supply (clear)
-    open --> closing: click box
+    open --> open: supply select
+    open --> open: supply clear
+    open --> closing
 
-    closing --> closed: reset + idle on
-    closed --> opening: click box
+    closing --> closed
+    closed --> opening
 
     note right of opening
-        playSound + vibrate
-        idleActive = false
+        playSound and vibrate
+        idleActive false
         kill prior timeline
     end note
 
     note right of open
-        Orbit + supply raycasts
+        Orbit and supply raycasts
         selectedSupplyTween active
     end note
 ```
+
+> Simplified labels for GitHub: no chained arrows, no plus signs in notes, minimal punctuation in transition text.
 
 ### Client journey (Painter Pals brief)
 
@@ -256,24 +255,24 @@ Supplies                              [crayons 0.44]
 
 ```mermaid
 flowchart LR
-    subgraph T0["0.00s – 0.34s"]
+    subgraph T0["0.00s to 0.34s"]
         L1["Latch lift 0.18s"]
         L2["Latch settle 0.16s"]
         L1 --> L2
     end
 
-    subgraph T1["~0.28s – 1.10s"]
-        LD["Lid rotate + hinge 0.82s"]
+    subgraph T1["0.28s to 1.10s"]
+        LD["Lid rotate and hinge 0.82s"]
     end
 
-    subgraph T2["~0.58s – 1.43s"]
+    subgraph T2["0.58s to 1.43s"]
         RT["Root rotation 0.75s"]
-        SC["Scale + Y 0.75s"]
+        SC["Scale and Y 0.75s"]
         CM["Camera 0.85s"]
     end
 
-    subgraph T3["~1.01s – 1.45s"]
-        SP["Supply pops + rotations 0.38–0.44s"]
+    subgraph T3["1.01s to 1.45s"]
+        SP["Supply pops and rotations"]
     end
 
     T0 --> T1
@@ -287,17 +286,17 @@ flowchart LR
 timeline
     title Open sequence (chronological milestones)
     section Latches
-        0.00s : Timeline starts — idle stops
+        0.00s : Timeline starts idle stops
         0.18s : Latch lift complete
         0.34s : Latches settled
     section Lid and box
-        0.28s : Lid rotation begins (overlaps latches)
+        0.28s : Lid rotation begins overlaps latches
         1.10s : Lid at open pose
-        0.58s : Root scale / rotation / camera begin
+        0.58s : Root scale rotation camera begin
         1.43s : Camera at showcase position
     section Supplies
-        1.01s : Bottom + lid supplies pop (staggered)
-        1.45s : onComplete → state open
+        1.01s : Bottom and lid supplies pop staggered
+        1.45s : onComplete sets state to open
 ```
 
 ### Timeline segment reference
@@ -318,13 +317,13 @@ timeline
 
 ```mermaid
 flowchart TD
-    A[User click while open] --> B[restoreSupplyTargets]
-    B --> C[Close lid rotation + position]
-    C --> D[Scale down + Y reset]
-    D --> E[Camera to closed]
-    E --> F[Root rotation to CLOSED_ROOT]
-    F --> G[resetMovingParts + idleActive=true]
-    G --> H[state = closed]
+    A["User click while open"] --> B["restoreSupplyTargets"]
+    B --> C["Close lid rotation and position"]
+    C --> D["Scale down and Y reset"]
+    D --> E["Camera to closed"]
+    E --> F["Root rotation to CLOSED_ROOT"]
+    F --> G["resetMovingParts idle on"]
+    G --> H["state closed"]
 ```
 
 ---
@@ -341,26 +340,26 @@ sequenceDiagram
     participant R3F as React Three Fiber
     participant AM as AssetModel
     participant GSAP as GSAP Timeline
-    participant App as App.tsx
+    participant App as App layer
     participant Audio as useSound
     participant Hap as useVibration
 
-    User->>DOM: click / tap
-    DOM->>R3F: raycast hit groupRef
-    R3F->>AM: onClick → handleToggle
-    AM->>AM: stateRef === closed?
-    AM->>App: onStateChange(opening)
-    AM->>Audio: playSound()
-    AM->>Hap: vibrate([60,40,90])
-    AM->>App: onOpen()
-    AM->>GSAP: kill masterTlRef; build tl
-    loop Each segment
-        GSAP->>AM: mutate positions/rotations
-    end
-    GSAP->>AM: onComplete
-    AM->>App: onStateChange(open)
-    Note over User,App: Orbit + supply clicks enabled
+    User->>DOM: click or tap
+    DOM->>R3F: raycast hits groupRef
+    R3F->>AM: onClick calls handleToggle
+    AM->>AM: verify state is closed
+    AM->>App: onStateChange opening
+    AM->>Audio: playSound
+    AM->>Hap: vibrate 60-40-90 pattern
+    AM->>App: onOpen callback
+    AM->>GSAP: kill old timeline and build new
+    GSAP->>AM: run open timeline segments
+    GSAP->>AM: timeline onComplete
+    AM->>App: onStateChange open
+    Note over User,App: Orbit and supply clicks enabled
 ```
+
+> GitHub Mermaid cannot parse `loop` blocks or `;` inside message labels — segments are shown as one grouped step above.
 
 ### Supply select (click while open)
 
@@ -371,19 +370,19 @@ sequenceDiagram
     participant Mesh as Supply Mesh
     participant AM as AssetModel
     participant GSAP as GSAP Tween
-    participant App as App.tsx
+    participant App as App layer
 
     User->>Mesh: click crayons
-    Mesh->>AM: handleSupplyTarget (stopPropagation)
-    alt Already selected
-        AM->>App: onSupplyTargetClear()
-        AM->>AM: setSelectedSupplyTargetId(null)
-    else New selection
-        AM->>App: onSupplyTarget({ id, label, object })
-        AM->>AM: setSelectedSupplyTargetId(id)
-        AM->>AM: resolveCollisionFreeZ (Box3)
-        AM->>GSAP: lift Y + forward Z (0.34s)
-        App->>App: setLastSupplyTarget(label)
+    Mesh->>AM: handleSupplyTarget stops propagation
+    alt same supply already selected
+        AM->>App: onSupplyTargetClear
+        AM->>AM: clear selected supply id
+    else new supply selected
+        AM->>App: onSupplyTarget with id and label
+        AM->>AM: store selected supply id
+        AM->>AM: resolveCollisionFreeZ
+        AM->>GSAP: lift mesh 0.34 seconds
+        App->>App: update footer target label
     end
 ```
 
@@ -412,15 +411,15 @@ Logical Three.js tree (not raw GLTF export):
 
 ```mermaid
 flowchart TB
-    ROOT["groupRef — root kit"]
+    ROOT["groupRef root kit"]
     BASE["Base"]
     TRAY2["tray_two"]
     BH_L["Botton_hinge_Left"]
     BH_R["Botton_hinge_Right"]
-    LAT_L["Latch_Left ◄ anim"]
-    LAT_R["Latch_Right ◄ anim"]
-    LAT_L2["Latch_Left.001"]
-    LAT_R2["Latch_Right.001"]
+    LAT_L["Latch_Left anim"]
+    LAT_R["Latch_Right anim"]
+    LAT_L2["Latch_Left lock mesh"]
+    LAT_R2["Latch_Right lock mesh"]
 
     subgraph BottomSupplies["Bottom tray supplies"]
         CR["CRAYONS"]
@@ -431,10 +430,10 @@ flowchart TB
         PC["Paper_clips"]
     end
 
-    subgraph LidAssembly["lidAssemblyRef — hinge group"]
+    subgraph LidAssembly["lidAssemblyRef hinge group"]
         LID["Lid"]
         T1["tray_one"]
-        HINGES["Hinges + Handle parts"]
+        HINGES["Hinges and Handle parts"]
         subgraph LidSupplies["Lid-mounted supplies"]
             WC["WaterColor"]
             PG["PlasticGlass"]
@@ -519,55 +518,72 @@ mindmap
 ### Layer diagram
 
 ```mermaid
-block-beta
-  columns 1
+flowchart TB
+    subgraph uiLayer ["UI layer"]
+        MUI["MUI 7 and Emotion"]
+        Roboto["fontsource Roboto"]
+    end
 
-  block:UI:1
-    MUI["MUI 7 + Emotion"]
-    Roboto["@fontsource/roboto"]
-  end
+    subgraph appLayer ["App layer"]
+        React["React 19"]
+        Vite["Vite 8"]
+        TS["TypeScript 5.9"]
+    end
 
-  block:App:1
-    React["React 19"]
-    Vite["Vite 8"]
-    TS["TypeScript 5.9"]
-  end
+    subgraph threeLayer ["3D layer"]
+        FiberPkg["react-three-fiber"]
+        DreiPkg["react-three-drei"]
+        Three["three"]
+    end
 
-  block:3D:1
-    R3F["@react-three/fiber"]
-    Drei["@react-three/drei"]
-    Three["three"]
-  end
+    subgraph animLayer ["Animation"]
+        GSAP["GSAP 3"]
+    end
 
-  block:Anim:1
-    GSAP["GSAP 3"]
-  end
+    subgraph browserLayer ["Browser APIs"]
+        WebGL["WebGL 2"]
+        Audio["Web Audio"]
+        Vibrate["Vibration API"]
+        MediaRec["MediaRecorder"]
+    end
 
-  space
-  block:Browser:1
-    WebGL["WebGL 2"]
-    Audio["Web Audio / HTMLAudio"]
-    Vibrate["Vibration API"]
-    MediaRec["MediaRecorder"]
-  end
+    uiLayer --> appLayer --> threeLayer
+    threeLayer --> animLayer
+    appLayer --> browserLayer
 ```
 
 ### Dependency graph (runtime)
 
+> Use **quoted labels** and simple node IDs on GitHub — unquoted `@`, `/`, and `.` in `[...]` break the parser.
+
 ```mermaid
 flowchart TB
-    App[App.tsx] --> Scene[SceneCanvas]
-    App --> UI[ViewerToolbar / LidTuningPanel]
-    Scene --> AM[AssetModel]
-    Scene --> Ctrl[Controls]
-    Scene --> Lgt[Lights]
-    AM --> GSAP
-    AM --> GLTF[useGLTF]
-    AM --> Sound[useSound]
-    AM --> Vib[useVibration]
-    Scene --> R3F[@react-three/fiber Canvas]
-    R3F --> Three[three]
-    Scene --> Drei[Environment / Center / Shadows]
+    AppRoot["App.tsx"]
+    SceneCanvas["SceneCanvas"]
+    UIChrome["ViewerToolbar and LidTuningPanel"]
+    AssetModel["AssetModel"]
+    ControlsNode["Controls"]
+    LightsNode["Lights"]
+    GsapLib["GSAP"]
+    GltfHook["useGLTF"]
+    SoundHook["useSound"]
+    VibrationHook["useVibration"]
+    FiberCanvas["react-three-fiber Canvas"]
+    ThreeLib["three"]
+    DreiKit["drei Environment Center Shadows"]
+
+    AppRoot --> SceneCanvas
+    AppRoot --> UIChrome
+    SceneCanvas --> AssetModel
+    SceneCanvas --> ControlsNode
+    SceneCanvas --> LightsNode
+    AssetModel --> GsapLib
+    AssetModel --> GltfHook
+    AssetModel --> SoundHook
+    AssetModel --> VibrationHook
+    SceneCanvas --> FiberCanvas
+    FiberCanvas --> ThreeLib
+    SceneCanvas --> DreiKit
 ```
 
 | Package | Role |
@@ -624,11 +640,11 @@ flowchart TB
 ```mermaid
 flowchart LR
     subgraph Entry
-        main[main.tsx]
+        mainEntry["main.tsx"]
     end
 
     subgraph Root
-        App[App.tsx]
+        appRoot["App.tsx"]
     end
 
     subgraph Scene
@@ -637,7 +653,7 @@ flowchart LR
         PL[PlaceholderModel]
         CT[Controls]
         LT[Lights]
-        LTU[lidTuning.ts]
+        LTU["lidTuning.ts"]
     end
 
     subgraph UI
@@ -653,16 +669,16 @@ flowchart LR
         UO[useObjectClick]
     end
 
-    subgraph Anim
-        TL[timeline.ts]
+    subgraph         Anim
+        TL["timeline.ts"]
     end
 
-    main --> App
-    App --> SC
-    App --> VT
-    App --> LTP
-    App --> HC
-    App --> SB
+    mainEntry --> appRoot
+    appRoot --> SC
+    appRoot --> VT
+    appRoot --> LTP
+    appRoot --> HC
+    appRoot --> SB
     SC --> AM
     SC --> CT
     SC --> LT
@@ -691,17 +707,17 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    A[requestAnimationFrame] --> B[useFrame in AssetModel]
-    B --> C{idleActive?}
-    C -->|yes| D[Y rotation + sine bob]
-    C -->|no| E[skip idle]
-    D --> F{hover + idle?}
-    F -->|yes| G[emissive pulse materials]
-    F -->|no| H[clear emissive]
-    G --> I[R3F render scene]
+    A["requestAnimationFrame"] --> B["useFrame in AssetModel"]
+    B --> C{"idleActive"}
+    C -->|yes| D["Y rotation and sine bob"]
+    C -->|no| E["skip idle"]
+    D --> F{"hover and idle"}
+    F -->|yes| G["emissive pulse materials"]
+    F -->|no| H["clear emissive"]
+    G --> I["R3F render scene"]
     H --> I
     E --> I
-    I --> J[Composite to canvas]
+    I --> J["composite to canvas"]
 ```
 
 ### React render vs simulation
@@ -753,6 +769,8 @@ classDiagram
     SceneCanvas --> SupplyTarget : emits
     SceneCanvas --> ViewerState : emits
 ```
+
+> If `classDiagram` fails on GitHub, refer to the props table in the previous section — same contract.
 
 ### Callback timing chart
 
@@ -820,16 +838,16 @@ Open Desktop   █████████████████████�
 
 ```mermaid
 flowchart TB
-    subgraph Lights["Lights.tsx"]
+    subgraph LightsBlock ["Lights.tsx"]
         AMB["ambientLight 0.5"]
-        KEY["directionalLight warm #fff5e6<br/>intensity 1.6 · shadows 2048"]
-        RIM["directionalLight cool #b3c8ff<br/>intensity 0.5"]
-        BOT["pointLight #ffd580 bottom"]
-        TOP["pointLight #e0e8ff top fill"]
+        KEY["directional warm key 1.6"]
+        RIM["directional cool rim 0.5"]
+        BOT["pointLight bottom bounce"]
+        TOP["pointLight top fill"]
     end
 
-    subgraph Scene["Scene additions"]
-        ENV["Environment preset=city"]
+    subgraph SceneAddons ["Scene additions"]
+        ENV["Environment preset city"]
         CS["ContactShadows opacity 0.5"]
     end
 
@@ -925,11 +943,28 @@ type ViewerState =
 
 ```mermaid
 stateDiagram-v2
+    direction LR
     [*] --> loading
     loading --> ready
-    ready --> opening --> open --> closing --> closed
+    loading --> error
+    ready --> opening
+    opening --> open
+    open --> closing
+    closing --> closed
     closed --> opening
 ```
+
+> GitHub does not support **chained** transitions (`a --> b --> c` on one line). Each arrow must be its own line.
+
+| State | Meaning |
+|-------|---------|
+| `loading` | Suspense / `useProgress` loader active |
+| `ready` | Model mounted; idle; waiting for interaction |
+| `opening` | GSAP open timeline playing |
+| `open` | Box open; supplies clickable |
+| `closing` | GSAP close timeline playing |
+| `closed` | Fully reset (also set on unmount cleanup) |
+| `error` | Reserved for future error surfacing |
 
 ---
 
@@ -1048,14 +1083,14 @@ No secrets in repo; no env vars required for static deploy.
 ```mermaid
 flowchart TB
     subgraph Dev["Development"]
-        VITE["vite dev :5173"]
+        VITE["vite dev port 5173"]
         HMR["HMR"]
     end
 
     subgraph CI["Build"]
         TSC["tsc -b"]
         BUILD["vite build"]
-        DIST["dist/"]
+        DIST["dist output"]
     end
 
     subgraph Host["Static hosts"]
@@ -1066,14 +1101,19 @@ flowchart TB
     end
 
     subgraph CDN["Assets"]
-        GLB["/model/ASSET.glb"]
-        SND["/sounds/*"]
+        GLB["model ASSET.glb"]
+        SND["sounds folder"]
     end
 
     VITE --> HMR
     TSC --> BUILD --> DIST
-    DIST --> VER & NET & REPL & CF
-    VER & NET & CF --> CDN
+    DIST --> VER
+    DIST --> NET
+    DIST --> REPL
+    DIST --> CF
+    VER --> CDN
+    NET --> CDN
+    CF --> CDN
 ```
 
 ### Build pipeline
@@ -1112,12 +1152,11 @@ timeline
 ### Feature coverage by phase
 
 ```mermaid
-%%{init: {'theme':'base'}}%%
 pie title Phase 1 Scope Coverage
-    "Animation + interaction" : 45
+    "Animation and interaction" : 45
     "Developer hooks" : 25
-    "UI shell + tools" : 20
-    "Deferred to Phase 2+" : 10
+    "UI shell and tools" : 20
+    "Deferred to Phase 2 plus" : 10
 ```
 
 ---
@@ -1150,13 +1189,13 @@ pie title Phase 1 Scope Coverage
 
 ```mermaid
 flowchart TD
-    Start[Canvas blank?] -->|yes| A{Network 404 on GLB?}
-    A -->|yes| Fix1[Add ASSET.glb to public/model]
-    A -->|no| B{Console nodes error?}
-    B -->|yes| Fix2[Fix mesh names in Blender]
-    B -->|no| C[Check WebGL disabled / GPU block]
-    Start -->|no| D[Animation wrong?]
-    D --> Fix3[Open Lid Tuning panel]
+    Start["Canvas blank"] -->|yes| A{"GLB 404"}
+    A -->|yes| Fix1["Add ASSET.glb to public model"]
+    A -->|no| B{"nodes error in console"}
+    B -->|yes| Fix2["Fix mesh names in Blender"]
+    B -->|no| C["Check WebGL or GPU block"]
+    Start -->|no| D["Animation wrong"]
+    D --> Fix3["Open Lid Tuning panel"]
 ```
 
 ---
