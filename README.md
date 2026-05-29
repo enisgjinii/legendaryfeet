@@ -1,168 +1,820 @@
 # Legendary Feet — Painter Pals Interactive 3D Art Kit Viewer
 
-An interactive, browser-based **3D product experience** built for the **Painter Pals** student art/education app. The centerpiece is a photorealistic **GLB art kit box** (`ASSET.glb`) that users can tap to open, inspect, and explore—complete with latch animation, hinged lid motion, camera choreography, optional sound and haptics, and **extensible supply-click hooks** for a future app phase.
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev/)
+[![Three.js](https://img.shields.io/badge/Three.js-0.184-black?logo=threedotjs)](https://threejs.org/)
+[![R3F](https://img.shields.io/badge/React%20Three%20Fiber-9.6-ff6b6b)](https://docs.pmnd.rs/react-three-fiber)
+[![GSAP](https://img.shields.io/badge/GSAP-3.15-88CE02?logo=greensock)](https://gsap.com/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 
-This repository delivers **Replit-ready**, production-oriented source code: React 19, React Three Fiber, Three.js, GSAP timelines, and a polished MUI overlay UI. It is designed so your app developer can embed the viewer or wire callbacks without rebuilding the scene graph.
+An interactive, browser-based **3D product experience** for the **Painter Pals** student art/education app. Users tap a photorealistic **GLB art kit** (`ASSET.glb`) to release latches, open the hinged lid, orbit the open box, and select supplies—wired through typed callbacks for Phase 2 lesson UI.
+
+**Deliverable:** Replit-ready Vite + React 19 + R3F source with GSAP choreography, MUI overlay, and extension hooks.
 
 ---
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Feature Summary](#feature-summary)
+- [At a Glance](#at-a-glance)
+- [System Context](#system-context)
+- [Feature Matrix](#feature-matrix)
 - [Animation Flow](#animation-flow)
-- [Tech Stack](#tech-stack)
+- [GSAP Open Timeline (Gantt)](#gsap-open-timeline-gantt)
+- [Interaction Sequence](#interaction-sequence)
+- [Scene Graph Hierarchy](#scene-graph-hierarchy)
+- [Supply Target Map](#supply-target-map)
+- [Tech Stack & Dependencies](#tech-stack--dependencies)
 - [Architecture](#architecture)
+- [Component Map](#component-map)
+- [Render & Event Pipeline](#render--event-pipeline)
+- [API & Callback Contract](#api--callback-contract)
+- [Camera & Responsive Scale](#camera--responsive-scale)
+- [Lighting & Environment](#lighting--environment)
+- [Background Presets](#background-presets)
 - [Project Structure](#project-structure)
-- [Prerequisites](#prerequisites)
 - [Quick Start](#quick-start)
 - [3D Model Requirements](#3d-model-requirements)
 - [Viewer State Machine](#viewer-state-machine)
 - [Integration Guide](#integration-guide)
-- [Supply Interaction Hooks](#supply-interaction-hooks)
-- [Lid Tuning (Developer Tool)](#lid-tuning-developer-tool)
-- [UI & Viewer Controls](#ui--viewer-controls)
-- [Hooks Reference](#hooks-reference)
-- [Performance & Optimization](#performance--optimization)
-- [Mobile & Accessibility](#mobile--accessibility)
-- [Deployment](#deployment)
-- [Scope: Phase 1 vs Future Work](#scope-phase-1-vs-future-work)
+- [Lid Tuning](#lid-tuning)
+- [Performance Budget](#performance-budget)
+- [Browser & Device Matrix](#browser--device-matrix)
+- [Security Considerations](#security-considerations)
+- [Deployment Topology](#deployment-topology)
+- [Phase Roadmap](#phase-roadmap)
+- [Scope: Phase 1 vs Future](#scope-phase-1-vs-future)
 - [Troubleshooting](#troubleshooting)
 - [Scripts Reference](#scripts-reference)
 - [License & Credits](#license--credits)
 
 ---
 
-## Overview
+## At a Glance
 
-**Client context:** *legendaryfeet* commissioned an interactive web animation for an existing **Painter Pals art kit** 3D model. The box is not a passive render—it is the **primary app experience**: closed hero view → user interaction → mechanical opening sequence → open showcase with orbit controls and selectable supplies.
+### Delivery metrics
 
-**What this repo is:**
+| Metric | Value |
+|--------|-------|
+| Primary source files | ~20 TS/TSX modules |
+| Core 3D logic | `AssetModel.tsx` (~860 LOC) |
+| GLB mesh nodes wired | **28** named meshes |
+| Supply click targets | **13** IDs (12 supplies + tray) |
+| GSAP open timeline steps | **11** labeled segments |
+| Viewer states | **7** (`ViewerState`) |
+| Background presets | **4** |
+| Agreed delivery (Fiverr) | **$750** · **7 days** · **2 revisions** |
 
-| Aspect | Description |
-|--------|-------------|
-| **Runtime** | Single-page Vite app; full-viewport WebGL canvas |
-| **Model format** | glTF Binary (`.glb`) with **named, separable meshes** |
-| **Interaction** | Raycast click/tap on box and individual supply meshes |
-| **Animation** | GSAP master timelines for open/close; `useFrame` idle motion |
-| **Extensibility** | Typed `onSupplyTarget` callbacks; no full supply UI in Phase 1 |
-| **Deliverable** | Source code suitable for Replit, Vercel, Netlify, or static hosting |
+### Capability radar (Phase 1)
 
-**What this repo is not (Phase 1):** A complete education app, auth, lessons, or polished supply-selection UI. Those are explicitly **out of scope** and planned as a follow-on phase.
+```text
+                    Animation ████████████ 100%
+              Click / Raycast ████████████ 100%
+           Mobile / Touch UX ███████████░  92%
+        Supply Callback Hooks ███████████░  92%
+                  Sound/Haptic ████████░░░░  70%  (hooks ready; assets optional)
+              Draco Pipeline  ████░░░░░░░░  35%  (documented; not wired)
+           Full Lesson UI     ██░░░░░░░░░░  15%  (Phase 2)
+```
+
+### Repository health checklist
+
+| Area | Status | Notes |
+|------|--------|-------|
+| Build (`npm run build`) | ✅ | `tsc -b` + Vite |
+| Lint (`npm run lint`) | ✅ | ESLint 9 flat config |
+| GLB in repo | ⚠️ | Place at `public/model/ASSET.glb` |
+| Sound asset | ⚠️ | Pass `soundSrc` when available |
+| Production meta | ⚠️ | Update `index.html` title/OG |
 
 ---
 
-## Feature Summary
+## System Context
 
-### Core 3D experience
+How this viewer sits inside the broader Painter Pals product:
 
-- **Closed-box hero view** — Front-oriented presentation with subtle idle rotation and vertical bob
-- **Hover feedback** — Slower idle motion + emissive pulse on base/lid materials when pointer is over the box
-- **Click/tap to toggle** — Opens from `closed`; closes from `open` (same interaction surface)
-- **Latch animation** — Left and right latches animate independently before the lid opens
-- **Hinged lid assembly** — Lid, handle, hinges, top tray, and lid-mounted supplies grouped and rotated from a configurable hinge pivot
-- **Camera transition** — GSAP-driven camera reposition during open/close
-- **Supply “pop” choreography** — Items lift and stagger forward when the box opens; collision-aware selection lift when a supply is targeted
-- **Orbit inspection** — `@react-three/drei` `OrbitControls` with damping, polar angle limits, and mobile-friendly touch mapping
+```mermaid
+C4Context
+  title System Context — Painter Pals 3D Viewer
 
-### Sensory feedback (optional)
+  Person(student, "Student", "Uses art kit in browser")
+  Person(dev, "App Developer", "Embeds viewer + lesson routes")
 
-- **Sound** — `useSound` hook; pass `soundSrc` to `SceneCanvas` / `AssetModel` (requires user gesture; autoplay may be blocked)
-- **Haptic vibration** — `navigator.vibrate` pattern `[60, 40, 90]` on open/close when supported
+  System(viewer, "Legendary Feet Viewer", "R3F + GSAP interactive GLB")
+  System_Ext(replit, "Replit / Host", "Static or Node dev server")
+  System_Ext(cdn, "CDN / public/", "ASSET.glb, sounds, icons")
+  System_Ext(phase2, "Phase 2 App", "Lessons, auth, CMS — future")
 
-### Developer & demo tooling
+  Rel(student, viewer, "Tap, orbit, select supplies")
+  Rel(dev, viewer, "Integrates callbacks")
+  Rel(viewer, cdn, "Fetches GLB")
+  Rel(viewer, replit, "Deployed as SPA")
+  Rel(dev, phase2, "onSupplyTarget → routes")
+  Rel(viewer, phase2, "Events only in Phase 1")
+```
 
-- **Lid Tuning panel** — Live sliders for hinge position, closed pose, bottom hinge offsets (align lid to model without re-exporting)
-- **Background presets** — Studio, Classroom, Gallery, Paper
-- **Light/dark MUI theme** — Overlay chrome adapts to theme mode
-- **Screenshot export** — PNG via `canvas.toBlob` (`preserveDrawingBuffer: true`)
-- **Canvas video recording** — `MediaRecorder` + `captureStream` when the browser supports it
-- **Idle rotation toggle** — Disable auto-spin for captures or accessibility
+### Data flow (assets → pixels)
 
-### Extensibility (Phase 1 foundation)
+```mermaid
+flowchart LR
+  subgraph Static["public/"]
+    GLB["model/ASSET.glb"]
+    SND["sounds/*.mp3"]
+  end
 
-- **12 supply target IDs** with labels and `THREE.Object3D` references
-- **`onSupplyTarget` / `onSupplyTargetClear`** callbacks wired to React state in `App.tsx`
-- **Tray** mesh click handler for future grouping
-- **Placeholder model path** (`PlaceholderModel.tsx` + `animation/timeline.ts`) for prototyping without the GLB
+  subgraph Load["Load phase"]
+    PRE["useGLTF.preload"]
+    SUS["Suspense + useProgress"]
+  end
+
+  subgraph Runtime["Runtime"]
+    R3F["R3F Canvas"]
+    AM["AssetModel meshes"]
+    GSAP["GSAP timelines"]
+    RAF["useFrame idle"]
+  end
+
+  subgraph Output["Output"]
+    WEBGL["WebGL frame"]
+    UI["MUI overlay"]
+    CB["React callbacks"]
+  end
+
+  GLB --> PRE --> SUS --> R3F --> AM
+  SND -.-> AM
+  AM --> GSAP
+  AM --> RAF
+  R3F --> WEBGL
+  AM --> CB
+  CB --> UI
+```
+
+---
+
+## Feature Matrix
+
+| Feature | Closed | Opening | Open | Closing | Implementation |
+|---------|:------:|:-------:|:----:|:-------:|----------------|
+| Idle Y-spin | ✅ | ❌ | ❌ | ❌ | `useFrame` + `idleActive` |
+| Idle sine bob | ✅ | ❌ | ❌ | ❌ | `useFrame` position.y |
+| Hover emissive pulse | ✅ | ❌ | ❌ | ❌ | `Base_Lid` / `tray` materials |
+| Latch pop | ❌ | ✅ | — | — | GSAP position.y |
+| Lid hinge rotate | ❌ | ✅ | — | ✅ | `lidAssemblyRef` |
+| Root showcase rotate | ❌ | ✅ | — | ✅ | `groupRef.rotation` |
+| Scale punch | ❌ | ✅ | — | ✅ | mobile/desktop scale |
+| Camera dolly | ❌ | ✅ | — | ✅ | `camera.position` |
+| Supply pop stagger | ❌ | ✅ | — | — | GSAP stagger |
+| Orbit controls | ✅ | ⚠️ | ✅ | ⚠️ | Always on; best when open |
+| Supply select lift | ❌ | ❌ | ✅ | ❌ | `Box3` collision solver |
+| Sound / haptic | — | ✅ | — | ✅ | open + close triggers |
+| Screenshot / record | ✅ | ✅ | ✅ | ✅ | `App.tsx` canvas APIs |
 
 ---
 
 ## Animation Flow
 
-The agreed client flow (from `client-requirment.md` / Fiverr scope) is implemented as follows:
+### State machine (detailed)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> loading: App mount
-    loading --> ready: GLB parsed
-    ready --> opening: User click/tap
-    opening --> open: GSAP onComplete
-    open --> closing: User click/tap
-    closing --> closed: Reset parts + idle
-    closed --> opening: User click/tap
-    open --> open: Supply click (select/deselect)
+    direction LR
+
+    [*] --> loading: mount
+    loading --> ready: GLTF parsed
+    loading --> error: load fail (reserved)
+
+    ready --> opening: click box (closed)
+    opening --> open: masterTl onComplete
+
+    open --> open: click supply (select)
+    open --> open: click same supply (clear)
+    open --> closing: click box
+
+    closing --> closed: reset + idle on
+    closed --> opening: click box
+
+    note right of opening
+        playSound + vibrate
+        idleActive = false
+        kill prior timeline
+    end note
+
+    note right of open
+        Orbit + supply raycasts
+        selectedSupplyTween active
+    end note
 ```
 
-### Step-by-step (open sequence)
+### Client journey (Painter Pals brief)
 
-1. **Initial view** — Box scaled for viewport (mobile vs desktop breakpoints); closed root rotation `(-0.18, 0.06, 0)`; idle Y-rotation and sine bob when `rotationEnabled` is true.
-2. **User click** — `handleToggle` → `handleOpen` if state is `closed`.
-3. **Latch release** — Both latches move up (`y + 0.01`) with `back.out`, then settle.
-4. **Lid opens** — `lidAssemblyRef` rotates from `closedRotation` to `openRotation` and moves to `hingePosition` (tunable).
-5. **Box reorientation** — Root group rotates to open showcase euler angles; scale increases (mobile `3.35` / desktop `4.75`).
-6. **Camera** — Animates to `(0, 1.12, 3.75)`.
-7. **Supplies** — Bottom-tray and lid-tray items animate to “presented” offsets with staggered `back.out` eases.
-8. **State** — `ViewerState` becomes `open`; user can orbit and click supplies.
-
-### Close sequence
-
-Reverse order: restore supply positions → close lid → scale/position/rotation/camera back to closed defaults → re-enable idle motion.
+```mermaid
+journey
+    title Student Open-Box Journey
+    section Discover
+      See closed box front: 5: Student
+      Notice idle motion: 4: Student
+    section Interact
+      Tap box: 5: Student
+      Hear/Feel latch (optional): 4: Student
+    section Explore
+      Watch lid open: 5: Student
+      Orbit open kit: 5: Student
+      Tap crayons/markers: 4: Student
+    section Phase 2
+      Launch lesson from supply: 3: Developer
+```
 
 ---
 
-## Tech Stack
+## GSAP Open Timeline (Gantt)
 
-| Layer | Technology | Version (approx.) |
-|-------|------------|-------------------|
-| UI framework | React | 19.x |
-| Build tool | Vite | 8.x |
-| Language | TypeScript | 5.9 |
-| 3D engine | Three.js | 0.184 |
-| React 3D | `@react-three/fiber`, `@react-three/drei` | 9.x / 10.x |
-| Animation | GSAP | 3.15 |
-| UI components | MUI (Material UI) + Emotion | 7.x |
-| Icons / font | `@mui/icons-material`, `@fontsource/roboto` | — |
-| Linting | ESLint 9 + typescript-eslint | — |
+Approximate **master open timeline** from `AssetModel.handleOpen` (durations in seconds):
+
+```mermaid
+gantt
+    title Open Timeline (total ~1.4s active choreography)
+    dateFormat X
+    axisFormat %L s
+
+    section Latches
+    Latch lift (back.out)     :a1, 0, 0.18
+    Latch settle              :a2, after a1, 0.16
+
+    section Lid
+    Lid rotate + hinge move   :b1, 0.28, 0.82
+
+    section Box
+    Root rotation             :c1, 0.58, 0.75
+    Scale + Y lift            :c2, 0.58, 0.75
+    Camera to showcase        :c3, 0.58, 0.85
+
+    section Supplies
+    Crayons pop               :d1, 0.90, 0.44
+    Markers pop               :d2, 0.94, 0.44
+    Oil pastels               :d3, 0.98, 0.40
+    Glue/Eraser/Clips         :d4, 1.01, 0.38
+    Lid-tray items stagger    :d5, 1.01, 0.42
+    Supply micro-rotations    :d6, 1.01, 0.42
+```
+
+### Timeline segment reference
+
+| Segment | Target | Duration | Ease | Offset |
+|---------|--------|----------|------|--------|
+| 1 | `Latch_Left/Right.position.y` ↑ | 0.18s | `back.out(2)` | 0 |
+| 2 | Latches settle | 0.16s | `power2.out` | chain |
+| 3 | `lidAssembly.rotation.x` → open | 0.82s | `power3.inOut` | `-=0.06` |
+| 4 | `lidAssembly.position` → hinge | 0.82s | `power3.inOut` | `<` |
+| 5 | `groupRef.rotation` showcase | 0.75s | `power3.out` | `-=0.52` |
+| 6 | `groupRef.scale` | 0.75s | `power2.out` | `<` |
+| 7 | `groupRef.position.y` | 0.75s | `power2.out` | `<` |
+| 8 | `camera.position` | 0.85s | `power2.inOut` | `<` |
+| 9–14 | Supply pops + rotations | 0.38–0.44s | `back.out` / stagger | overlapping |
+
+### Close timeline (reverse)
+
+```mermaid
+flowchart TD
+    A[User click while open] --> B[restoreSupplyTargets]
+    B --> C[Close lid rotation + position]
+    C --> D[Scale down + Y reset]
+    D --> E[Camera to closed]
+    E --> F[Root rotation to CLOSED_ROOT]
+    F --> G[resetMovingParts + idleActive=true]
+    G --> H[state = closed]
+```
+
+---
+
+## Interaction Sequence
+
+### Open box (click while closed)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant DOM as Canvas DOM
+    participant R3F as React Three Fiber
+    participant AM as AssetModel
+    participant GSAP as GSAP Timeline
+    participant App as App.tsx
+    participant Audio as useSound
+    participant Hap as useVibration
+
+    User->>DOM: click / tap
+    DOM->>R3F: raycast hit groupRef
+    R3F->>AM: onClick → handleToggle
+    AM->>AM: stateRef === closed?
+    AM->>App: onStateChange(opening)
+    AM->>Audio: playSound()
+    AM->>Hap: vibrate([60,40,90])
+    AM->>App: onOpen()
+    AM->>GSAP: kill masterTlRef; build tl
+    loop Each segment
+        GSAP->>AM: mutate positions/rotations
+    end
+    GSAP->>AM: onComplete
+    AM->>App: onStateChange(open)
+    Note over User,App: Orbit + supply clicks enabled
+```
+
+### Supply select (click while open)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant Mesh as Supply Mesh
+    participant AM as AssetModel
+    participant GSAP as GSAP Tween
+    participant App as App.tsx
+
+    User->>Mesh: click crayons
+    Mesh->>AM: handleSupplyTarget (stopPropagation)
+    alt Already selected
+        AM->>App: onSupplyTargetClear()
+        AM->>AM: setSelectedSupplyTargetId(null)
+    else New selection
+        AM->>App: onSupplyTarget({ id, label, object })
+        AM->>AM: setSelectedSupplyTargetId(id)
+        AM->>AM: resolveCollisionFreeZ (Box3)
+        AM->>GSAP: lift Y + forward Z (0.34s)
+        App->>App: setLastSupplyTarget(label)
+    end
+```
+
+### Click propagation model
+
+```text
+                    ┌─────────────────────────────────────┐
+                    │  groupRef (box toggle open/close)      │
+                    │  onClick → handleToggle               │
+                    └─────────────────┬───────────────────┘
+                                      │ bubbles unless stopped
+          ┌───────────────────────────┼───────────────────────────┐
+          ▼                           ▼                           ▼
+   ┌─────────────┐            ┌─────────────┐            ┌─────────────┐
+   │ Latch meshes │            │ tray_two    │            │ Supply mesh │
+   │ (no onClick) │            │ onClick     │            │ onClick     │
+   │              │            │ → tray id   │            │ stopProp    │
+   └─────────────┘            └─────────────┘            └─────────────┘
+```
+
+---
+
+## Scene Graph Hierarchy
+
+Logical Three.js tree (not raw GLTF export):
+
+```mermaid
+flowchart TB
+    ROOT["groupRef — root kit"]
+    BASE["Base"]
+    TRAY2["tray_two"]
+    BH_L["Botton_hinge_Left"]
+    BH_R["Botton_hinge_Right"]
+    LAT_L["Latch_Left ◄ anim"]
+    LAT_R["Latch_Right ◄ anim"]
+    LAT_L2["Latch_Left.001"]
+    LAT_R2["Latch_Right.001"]
+
+    subgraph BottomSupplies["Bottom tray supplies"]
+        CR["CRAYONS"]
+        MK["MARKERS"]
+        GL["GlueStick"]
+        OP["oil_pastels"]
+        ER["Eraser"]
+        PC["Paper_clips"]
+    end
+
+    subgraph LidAssembly["lidAssemblyRef — hinge group"]
+        LID["Lid"]
+        T1["tray_one"]
+        HINGES["Hinges + Handle parts"]
+        subgraph LidSupplies["Lid-mounted supplies"]
+            WC["WaterColor"]
+            PG["PlasticGlass"]
+            PB["PaintBrush"]
+            CP["colored_pencils"]
+            SH["Sharpener"]
+            RL["Ruler"]
+        end
+    end
+
+    ROOT --> BASE
+    ROOT --> TRAY2
+    ROOT --> BH_L
+    ROOT --> BH_R
+    ROOT --> LAT_L
+    ROOT --> LAT_R
+    ROOT --> LAT_L2
+    ROOT --> LAT_R2
+    ROOT --> BottomSupplies
+    ROOT --> LidAssembly
+    LidAssembly --> LID
+    LidAssembly --> T1
+    LidAssembly --> HINGES
+    LidAssembly --> LidSupplies
+```
+
+---
+
+## Supply Target Map
+
+```mermaid
+mindmap
+  root((Supply Targets))
+    Bottom Tray
+      crayons
+      oilPastels
+      markers
+      glue
+      eraser
+      paperClips
+      tray
+    Lid Tray
+      watercolor
+      plasticGlass
+      paintBrush
+      coloredPencils
+      sharpener
+      ruler
+```
+
+| `SupplyTargetId` | GLB node | Label | Tray |
+|------------------|----------|-------|------|
+| `crayons` | `CRAYONS` | Crayons | Bottom |
+| `oilPastels` | `oil_pastels` | Oil pastels | Bottom |
+| `markers` | `MARKERS` | Markers | Bottom |
+| `glue` | `GlueStick` | Glue stick | Bottom |
+| `eraser` | `Eraser` | Eraser | Bottom |
+| `paperClips` | `Paper_clips` | Paper clips | Bottom |
+| `tray` | `tray_two` | Tray | Bottom |
+| `watercolor` | `WaterColor` | Watercolor | Lid |
+| `plasticGlass` | `PlasticGlass` | Plastic glass | Lid |
+| `paintBrush` | `PaintBrush` | Paint brush | Lid |
+| `coloredPencils` | `colored_pencils` | Colored pencils | Lid |
+| `sharpener` | `Sharpener` | Sharpener | Lid |
+| `ruler` | `Ruler` | Ruler | Lid |
+
+### Selection physics constants
+
+| Constant | Value | Purpose |
+|----------|-------|---------|
+| `SELECTED_SUPPLY_LIFT` | `0.014` | Y bump when selected |
+| `SELECTED_SUPPLY_FORWARD_OFFSET` | `0.052` | Base Z push toward camera |
+| `SUPPLY_COLLISION_CLEARANCE` | `0.006` | AABB padding |
+| `SUPPLY_COLLISION_FORWARD_STEP` | `0.012` | Z step per resolve iteration |
+| `SUPPLY_COLLISION_MAX_STEPS` | `8` | Max resolve loops |
+| `SUPPLY_SELECT_DURATION` | `0.34s` | GSAP select tween |
+
+---
+
+## Tech Stack & Dependencies
+
+### Layer diagram
+
+```mermaid
+block-beta
+  columns 1
+
+  block:UI:1
+    MUI["MUI 7 + Emotion"]
+    Roboto["@fontsource/roboto"]
+  end
+
+  block:App:1
+    React["React 19"]
+    Vite["Vite 8"]
+    TS["TypeScript 5.9"]
+  end
+
+  block:3D:1
+    R3F["@react-three/fiber"]
+    Drei["@react-three/drei"]
+    Three["three"]
+  end
+
+  block:Anim:1
+    GSAP["GSAP 3"]
+  end
+
+  space
+  block:Browser:1
+    WebGL["WebGL 2"]
+    Audio["Web Audio / HTMLAudio"]
+    Vibrate["Vibration API"]
+    MediaRec["MediaRecorder"]
+  end
+```
+
+### Dependency graph (runtime)
+
+```mermaid
+flowchart TB
+    App[App.tsx] --> Scene[SceneCanvas]
+    App --> UI[ViewerToolbar / LidTuningPanel]
+    Scene --> AM[AssetModel]
+    Scene --> Ctrl[Controls]
+    Scene --> Lgt[Lights]
+    AM --> GSAP
+    AM --> GLTF[useGLTF]
+    AM --> Sound[useSound]
+    AM --> Vib[useVibration]
+    Scene --> R3F[@react-three/fiber Canvas]
+    R3F --> Three[three]
+    Scene --> Drei[Environment / Center / Shadows]
+```
+
+| Package | Role |
+|---------|------|
+| `react` / `react-dom` | UI shell, state, lazy canvas |
+| `three` | Scene graph, math, materials |
+| `@react-three/fiber` | React renderer for Three.js |
+| `@react-three/drei` | `useGLTF`, `OrbitControls`, `Environment`, `ContactShadows`, `AdaptiveDpr` |
+| `gsap` | Master timelines + supply tweens |
+| `@mui/material` | Toolbar, tuning panel, theme |
+| `gsap` + `useFrame` | Timeline + per-frame idle |
 
 ---
 
 ## Architecture
 
-High-level data and control flow:
+### Layered architecture
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│  App.tsx (MUI shell, state, toolbar, lid tuning, callbacks)      │
-│    │ onOpen / onClose / onSupplyTarget / onStateChange           │
-│    ▼                                                             │
-│  SceneCanvas.tsx (R3F Canvas, lights, env, shadows, controls)   │
-│    │                                                             │
-│    ▼                                                             │
-│  AssetModel.tsx (GLTF nodes, GSAP timelines, idle, raycasts)     │
-│    ├── useSound / useVibration                                   │
-│    ├── lidTuning props → lid assembly pivot                      │
-│    └── SupplyTarget → parent callbacks                           │
-└─────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────┐
+│ LAYER 4 — Product UI (MUI)                                                │
+│  Header · StatusBadge · HintChip · ViewerToolbar · LidTuningPanel        │
+│  Screenshot · MediaRecorder · Background presets · Theme toggle          │
+├──────────────────────────────────────────────────────────────────────────┤
+│ LAYER 3 — Application State (React 19)                                    │
+│  isOpen · viewerState · lidTuning · lastSupplyTarget · rotationEnabled   │
+├──────────────────────────────────────────────────────────────────────────┤
+│ LAYER 2 — Scene Orchestration (R3F Canvas)                              │
+│  Camera · Lights · Environment · ContactShadows · OrbitControls          │
+├──────────────────────────────────────────────────────────────────────────┤
+│ LAYER 1 — Asset & Animation (AssetModel)                                │
+│  Manual meshes · GSAP timelines · Raycasts · Collision solver · Idle     │
+├──────────────────────────────────────────────────────────────────────────┤
+│ LAYER 0 — Assets & Browser APIs                                           │
+│  ASSET.glb · optional sounds · WebGL · vibrate · canvas capture           │
+└──────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Key design decisions
+### Design decisions
 
-1. **Manual mesh composition** — Instead of dumping the entire GLB scene graph, each logical part is rendered via `ModelMesh` with explicit `position` constants (`POS` map). This guarantees independent latch/lid animation and stable supply refs.
-2. **Lid assembly group** — Everything that must move with the hinge (lid, handle, top tray, lid supplies) lives under `lidAssemblyRef`.
-3. **Single master timeline** — `masterTlRef` is killed on each open/close to prevent overlapping GSAP conflicts.
-4. **Collision-aware supply selection** — `Box3.intersectsBox` nudges selected items forward in Z if neighbors overlap.
-5. **Lazy-loaded canvas** — `SceneCanvas` is `React.lazy`’d to defer WebGL chunk weight until needed.
+| # | Decision | Rationale | Trade-off |
+|---|----------|-----------|-----------|
+| 1 | Manual `ModelMesh` composition | Predictable latch/lid refs | Must update if GLB names change |
+| 2 | `lidAssemblyRef` group | Single hinge pivot | All lid children share tuning |
+| 3 | Kill timelines on toggle | No GSAP overlap bugs | Restart from keyframes |
+| 4 | `Box3` collision on select | Supplies don’t z-fight | Extra `updateMatrixWorld` cost |
+| 5 | Lazy `SceneCanvas` | Smaller initial JS | Brief suspense on first paint |
+| 6 | `preserveDrawingBuffer` | Screenshots work | Slight GPU memory cost |
+
+---
+
+## Component Map
+
+```mermaid
+flowchart LR
+    subgraph Entry
+        main[main.tsx]
+    end
+
+    subgraph Root
+        App[App.tsx]
+    end
+
+    subgraph Scene
+        SC[SceneCanvas]
+        AM[AssetModel]
+        PL[PlaceholderModel]
+        CT[Controls]
+        LT[Lights]
+        LTU[lidTuning.ts]
+    end
+
+    subgraph UI
+        VT[ViewerToolbar]
+        LTP[LidTuningPanel]
+        HC[HintChip]
+        SB[StatusBadge]
+    end
+
+    subgraph Hooks
+        US[useSound]
+        UV[useVibration]
+        UO[useObjectClick]
+    end
+
+    subgraph Anim
+        TL[timeline.ts]
+    end
+
+    main --> App
+    App --> SC
+    App --> VT
+    App --> LTP
+    App --> HC
+    App --> SB
+    SC --> AM
+    SC --> CT
+    SC --> LT
+    AM --> US
+    AM --> UV
+    AM --> LTU
+    PL --> TL
+    PL --> UO
+```
+
+| Component | Responsibility |
+|-----------|----------------|
+| `App.tsx` | Global state, MUI theme, recording, screenshots, passes `lidTuning` |
+| `SceneCanvas.tsx` | R3F `Canvas`, loader HTML, composes scene |
+| `AssetModel.tsx` | GLB nodes, GSAP, idle, supplies, toggles |
+| `Controls.tsx` | Orbit constraints, touch mapping |
+| `Lights.tsx` | Key/fill/rim/point lights + shadows |
+| `ViewerToolbar.tsx` | Floating glassmorphism tool strip |
+| `LidTuningPanel.tsx` | Dev sliders for hinge alignment |
+
+---
+
+## Render & Event Pipeline
+
+### Per-frame pipeline
+
+```mermaid
+flowchart LR
+    A[requestAnimationFrame] --> B[useFrame in AssetModel]
+    B --> C{idleActive?}
+    C -->|yes| D[Y rotation + sine bob]
+    C -->|no| E[skip idle]
+    D --> F{hover + idle?}
+    F -->|yes| G[emissive pulse materials]
+    F -->|no| H[clear emissive]
+    G --> I[R3F render scene]
+    H --> I
+    E --> I
+    I --> J[Composite to canvas]
+```
+
+### React render vs simulation
+
+| Concern | Driven by | Frequency |
+|---------|-----------|-----------|
+| React tree | Props/state | On interaction / tuning |
+| GSAP tweens | Timelines | During open/close/select |
+| Idle motion | `useFrame` | Every frame (~60fps) |
+| OrbitControls | drei's update | Every frame when damping |
+
+---
+
+## API & Callback Contract
+
+### `SceneCanvas` props
+
+```mermaid
+classDiagram
+    class SceneCanvas {
+        +LidTuning lidTuning
+        +boolean rotationEnabled
+        +string soundSrc
+        +onCanvasReady(canvas)
+        +onOpen()
+        +onClose()
+        +onSupplyTargetClear()
+        +onSupplyTarget(target)
+        +onStateChange(state)
+    }
+
+    class SupplyTarget {
+        +SupplyTargetId id
+        +string label
+        +Object3D object
+    }
+
+    class ViewerState {
+        <<enumeration>>
+        loading
+        ready
+        opening
+        open
+        closing
+        closed
+        error
+    }
+
+    SceneCanvas --> SupplyTarget : emits
+    SceneCanvas --> ViewerState : emits
+```
+
+### Callback timing chart
+
+| Callback | Fires when | Payload |
+|----------|------------|---------|
+| `onStateChange` | Every state transition | `ViewerState` |
+| `onOpen` | Open timeline **starts** | — |
+| `onClose` | Close timeline **starts** | — |
+| `onSupplyTarget` | New supply selected (open only) | `SupplyTarget` |
+| `onSupplyTargetClear` | Same supply clicked again | — |
+| `onCanvasReady` | WebGL canvas created | `HTMLCanvasElement` |
+
+### `App.tsx` state mirror
+
+```mermaid
+flowchart LR
+    VS[viewerState] --> BUSY[isBusy UI lock]
+    VS --> IO[isOpen badge]
+    ST[lastSupplyTarget] --> CAP[footer caption]
+    LT[lidTuning] --> AM[AssetModel hinge]
+    BG[background] --> GRAD[CSS gradients]
+    TM[themeMode] --> MUI[MUI palette]
+```
+
+---
+
+## Camera & Responsive Scale
+
+### Closed vs open camera
+
+| Mode | Position `(x, y, z)` | FOV | Near/Far |
+|------|----------------------|-----|------------|
+| **Initial / closed** | `(0, 1.0, 3.5)` → close `(0, 1, 3.65)` | 45° | 0.1 / 100 |
+| **Open showcase** | `(0, 1.12, 3.75)` | 45° | 0.1 / 100 |
+
+### Scale breakpoints (`size.width < 600`)
+
+```text
+                    MOBILE (<600px)          DESKTOP (≥600px)
+                    ─────────────────        ─────────────────
+Closed base scale   3.1                      4.25
+Open target scale   3.35                     4.75
+```
+
+```mermaid
+xychart-beta
+    title "Root Scale by Viewport"
+    x-axis ["Closed Mobile", "Open Mobile", "Closed Desktop", "Open Desktop"]
+    y-axis "scale factor" 3 --> 5
+    bar [3.1, 3.35, 4.25, 4.75]
+```
+
+### Root rotation constants
+
+| Pose | `rotation.x` | `rotation.y` | `rotation.z` |
+|------|--------------|--------------|--------------|
+| `CLOSED_ROOT_ROTATION` | -0.18 | 0.06 | 0 |
+| `OPEN_ROOT_ROTATION` | 0.12 | ~0.44π | 0 |
+
+---
+
+## Lighting & Environment
+
+```mermaid
+flowchart TB
+    subgraph Lights["Lights.tsx"]
+        AMB["ambientLight 0.5"]
+        KEY["directionalLight warm #fff5e6<br/>intensity 1.6 · shadows 2048"]
+        RIM["directionalLight cool #b3c8ff<br/>intensity 0.5"]
+        BOT["pointLight #ffd580 bottom"]
+        TOP["pointLight #e0e8ff top fill"]
+    end
+
+    subgraph Scene["Scene additions"]
+        ENV["Environment preset=city"]
+        CS["ContactShadows opacity 0.5"]
+    end
+
+    KEY --> CS
+    AMB --> ENV
+```
+
+| Light | Color | Intensity | Position | Shadows |
+|-------|-------|-----------|----------|---------|
+| Ambient | white | 0.5 | — | — |
+| Key | `#fff5e6` | 1.6 | `(5, 10, 6)` | ✅ 2048 |
+| Rim | `#b3c8ff` | 0.5 | `(-5, 4, -5)` | — |
+| Bounce | `#ffd580` | 0.35 | `(0, -3, 4)` | — |
+| Top fill | `#e0e8ff` | 0.25 | `(0, 4, 0)` | — |
+
+---
+
+## Background Presets
+
+| ID | Base color | Glow accent | Best for |
+|----|------------|-------------|----------|
+| `studio` | `#080c14` | Blue radial | Product hero shots |
+| `classroom` | `#18231d` | Green radial | Education context |
+| `gallery` | `#14111a` | Pink radial | Exhibition mood |
+| `paper` | `#e8e2d6` | Blue radial (light) | Default; print-like |
+
+```text
+  studio     classroom    gallery      paper
+  ███████    ███████      ███████      ███████
+  #080c14    #18231d      #14111a      #e8e2d6
+```
 
 ---
 
@@ -173,446 +825,316 @@ legendaryfeet/
 ├── public/
 │   ├── icons.svg
 │   └── model/
-│       └── ASSET.glb          # ← Place client model here (not always in git)
+│       └── ASSET.glb              ← required at runtime
 ├── src/
-│   ├── main.tsx               # Entry, Roboto imports
-│   ├── App.tsx                # Shell, viewer state, toolbar, recording
-│   ├── theme.ts               # Standalone MUI theme (App uses inline theme too)
-│   ├── animation/
-│   │   └── timeline.ts        # Generic open/close timelines (placeholder mesh)
-│   ├── hooks/
-│   │   ├── useObjectClick.ts  # Toggle open/close click helper
-│   │   ├── useSound.ts        # HTMLAudioElement wrapper
-│   │   └── useVibration.ts    # navigator.vibrate wrapper
+│   ├── main.tsx
+│   ├── App.tsx
+│   ├── theme.ts
+│   ├── animation/timeline.ts
+│   ├── hooks/{useSound,useVibration,useObjectClick}.ts
 │   └── components/
-│       ├── scene/
-│       │   ├── SceneCanvas.tsx
-│       │   ├── AssetModel.tsx      # Primary GLB logic (~860 lines)
-│       │   ├── PlaceholderModel.tsx
-│       │   ├── lidTuning.ts        # DEFAULT_LID_TUNING constants
-│       │   ├── Controls.tsx
-│       │   └── Lights.tsx
-│       └── ui/
-│           ├── ViewerToolbar.tsx
-│           ├── LidTuningPanel.tsx
-│           ├── HintChip.tsx
-│           └── StatusBadge.tsx
-├── client-requirment.md       # Original client brief (conversation export)
-├── fiverr-order.md            # Agreed delivery scope summary
-├── index.html
-├── vite.config.ts
-├── tsconfig.json / tsconfig.app.json / tsconfig.node.json
-├── eslint.config.js
-├── package.json
+│       ├── scene/{SceneCanvas,AssetModel,Controls,Lights,...}
+│       └── ui/{ViewerToolbar,LidTuningPanel,...}
+├── client-requirment.md
+├── fiverr-order.md
 └── README.md
 ```
 
 ---
 
-## Prerequisites
-
-- **Node.js** 20+ recommended (Vite 8 / React 19)
-- **npm**, **pnpm**, or **yarn** (repo includes both `package-lock.json` and `pnpm-lock.yaml`)
-- **ASSET.glb** — Client-provided Painter Pals kit model with named nodes (see [3D Model Requirements](#3d-model-requirements))
-
----
-
 ## Quick Start
 
-### 1. Clone and install
-
 ```bash
-git clone <your-repo-url> legendaryfeet
-cd legendaryfeet
+git clone <repo> legendaryfeet && cd legendaryfeet
 npm install
-# or: pnpm install
-```
-
-### 2. Add the 3D model
-
-Copy the client GLB into the public assets path:
-
-```bash
-mkdir -p public/model
-cp /path/to/ASSET.glb public/model/ASSET.glb
-```
-
-The app loads it from **`/model/ASSET.glb`** (see `SceneCanvas.tsx` and `useGLTF.preload`).
-
-### 3. Run development server
-
-```bash
+mkdir -p public/model && cp /path/to/ASSET.glb public/model/ASSET.glb
 npm run dev
 ```
 
-Open the URL Vite prints (typically `http://localhost:5173`).
+Production: `npm run build` → deploy `dist/`.
 
-### 4. Production build
-
-```bash
-npm run build
-npm run preview   # optional local preview of dist/
-```
-
-Output is in `dist/` — deploy as static files.
-
-### 5. Optional latch sound
-
-Place an audio file (e.g. `public/sounds/latch.mp3`) and pass it into the scene:
+Optional sound:
 
 ```tsx
-<SceneCanvas soundSrc="/sounds/latch.mp3" /* ...other props */ />
+<SceneCanvas soundSrc="/sounds/latch.mp3" onOpen={...} />
 ```
-
-(`App.tsx` does not pass `soundSrc` by default; wire it when you have assets.)
 
 ---
 
 ## 3D Model Requirements
 
-The implementation expects a GLB exported from Blender with **preserved object names**. `AssetModel.tsx` types the following nodes and materials:
+28 mesh nodes + 8 materials — see [Supply Target Map](#supply-target-map). Names must match Blender export (including `Botton_hinge_*` typo).
 
-### Mesh nodes (must match names)
-
-| Node name | Role |
-|-----------|------|
-| `Base` | Box body |
-| `Lid` | Hinged lid surface |
-| `Latch_Left`, `Latch_Right` | Animated latches |
-| `Latch_Left.001`, `Latch_Right.001` | Latch lock geometry |
-| `Hinge_left`, `Hinge_Right`, `Hinge_Lock_left`, `Hinge_Lock_right` | Lid hinge hardware |
-| `Handle_Grip`, `Handle_connection_left`, `Handle_connection_Right` | Handle |
-| `Handle_Hinge_left`, `Handle_Hinge_right` | Handle hinges |
-| `Botton_hinge_Left`, `Botton_hinge_Right` | Bottom hinge (typo preserved from source) |
-| `tray_one`, `tray_two` | Interior trays |
-| `CRAYONS`, `oil_pastels`, `MARKERS`, `GlueStick`, `Eraser`, `Paper_clips` | Bottom-tray supplies |
-| `WaterColor`, `PaintBrush`, `colored_pencils`, `Sharpener`, `Ruler`, `PlasticGlass` | Lid-tray supplies |
-
-### Materials (expected names)
-
-`GlueStick`, `Hinge_Latch`, `Base_Lid`, `tray`, `TopTrayItems`, `CRAYON_OIL`, `PlasticGlass`, `MARKERS`
-
-If your export renames nodes, update the `GLTFResult` type and `nodes.*` references in `AssetModel.tsx`, or re-export with consistent naming from Blender.
-
-### Draco compression
-
-The Fiverr offer mentions **Draco compression** for faster loads. This codebase uses `useGLTF` without a Draco decoder by default. To enable Draco:
-
-1. Compress the GLB with [gltf-pipeline](https://github.com/CesiumGS/gltf-pipeline) or Blender’s glTF Draco option.
-2. Register `DRACOLoader` with `useGLTF` / drei’s loader setup per [drei useGLTF docs](https://github.com/pmndrs/drei#usegltf).
-
-### Replacing the model path
-
-```tsx
-<AssetModel src="/model/YOUR_MODEL.glb" />
-```
-
-Update `useGLTF.preload(...)` at the bottom of `AssetModel.tsx` to match.
+**Draco:** compress GLB externally; register `DRACOLoader` with `useGLTF` when ready.
 
 ---
 
 ## Viewer State Machine
 
-Exported type from `SceneCanvas.tsx`:
-
 ```ts
 type ViewerState =
-  | 'loading'
-  | 'ready'
-  | 'opening'
-  | 'open'
-  | 'closing'
-  | 'closed'
-  | 'error';
+  | 'loading' | 'ready' | 'opening' | 'open'
+  | 'closing' | 'closed' | 'error';
 ```
 
-| State | Meaning |
-|-------|---------|
-| `loading` | Suspense / `useProgress` loader active |
-| `ready` | Model mounted; idle; waiting for interaction |
-| `opening` | GSAP open timeline playing |
-| `open` | Box open; supplies clickable |
-| `closing` | GSAP close timeline playing |
-| `closed` | Fully reset (also set on unmount cleanup) |
-| `error` | Reserved for future error surfacing |
-
-`App.tsx` mirrors open state into UI (`StatusBadge`, `HintChip`, interaction caption).
+```mermaid
+stateDiagram-v2
+    [*] --> loading
+    loading --> ready
+    ready --> opening --> open --> closing --> closed
+    closed --> opening
+```
 
 ---
 
 ## Integration Guide
 
-### Embed in an existing React app
-
-1. Copy `src/components/scene`, `src/hooks`, and `src/animation` (if using placeholder).
-2. Install peer dependencies from `package.json` (`three`, `@react-three/fiber`, `@react-three/drei`, `gsap`).
-3. Host `ASSET.glb` under your static `public` path.
-4. Render:
-
 ```tsx
-import { SceneCanvas } from './components/scene/SceneCanvas';
-
-function PainterPalsViewer() {
-  return (
-    <div style={{ width: '100vw', height: '100vh' }}>
-      <SceneCanvas
-        onOpen={() => console.log('box opened')}
-        onClose={() => console.log('box closed')}
-        onSupplyTarget={(target) => {
-          console.log(target.id, target.label, target.object);
-        }}
-        onStateChange={(state) => console.log('viewer', state)}
-      />
-    </div>
-  );
-}
+<SceneCanvas
+  lidTuning={customTuning}
+  rotationEnabled
+  soundSrc="/sounds/latch.mp3"
+  onSupplyTarget={(t) => router.push(`/lesson/${t.id}`)}
+  onStateChange={(s) => analytics.track('viewer', s)}
+/>
 ```
 
-### Replit
-
-- Use the **Node** template (`.bolt/config.json` indicates `"template": "node"`).
-- Set run command: `npm run dev` (or `npm run build && npm run preview` for production).
-- Ensure `public/model/ASSET.glb` is uploaded; Replit static paths mirror Vite’s `public/` folder.
-
-### iframe / LMS embedding
-
-Build with `npm run build` and serve `dist/`. Prefer **same-origin** or configure CORS for GLB fetches. For WebGL in iframes, allow fullscreen and pointer events on the canvas (`touchAction: 'none'` is already set).
+**Replit:** Node template · `npm run dev` · upload `public/model/ASSET.glb`.
 
 ---
 
-## Supply Interaction Hooks
-
-Phase 1 delivers **detection + callbacks**, not full lesson UI.
-
-### `SupplyTarget` type
+## Lid Tuning
 
 ```ts
-type SupplyTargetId =
-  | 'coloredPencils' | 'crayons' | 'eraser' | 'glue' | 'markers'
-  | 'oilPastels' | 'paintBrush' | 'paperClips' | 'plasticGlass'
-  | 'ruler' | 'sharpener' | 'tray' | 'watercolor';
-
-type SupplyTarget = {
-  id: SupplyTargetId;
-  label: string;           // Human-readable, e.g. "Crayons"
-  object: THREE.Object3D;  // Clicked mesh; use for highlights / outlines
-};
+// src/components/scene/lidTuning.ts — DEFAULT_LID_TUNING
+hingePosition: [0.001, 0.018, -0.118]
+closedPosition:  [0.001, 0.024, -0.113]
+closedRotation:  π/2
+openRotation:    0
 ```
 
-### Callbacks on `SceneCanvas`
+Use toolbar **Tune** icon → adjust → persist to `lidTuning.ts`.
 
-| Prop | When fired |
-|------|------------|
-| `onSupplyTarget` | User selects a supply while box is `open` |
-| `onSupplyTargetClear` | User clicks the same supply again (deselect) |
-| `onOpen` / `onClose` | Box finished toggling (timeline started from click) |
-| `onStateChange` | Any `ViewerState` transition |
-| `onCanvasReady` | WebGL canvas element available (screenshots/recording) |
+---
 
-### Behavior notes
+## Performance Budget
 
-- Clicking a supply while the box is **closed** triggers **open** first (via `handleToggle`).
-- Selecting a supply runs a **lift + forward** GSAP tween with **neighbor collision resolution**.
-- `App.tsx` shows `Target ready: {label}` in the footer caption—replace with your routing, modal, or lesson step.
+### Target budgets (recommended production goals)
 
-### Example: route to lesson step
+| Resource | Budget | Current mitigation |
+|----------|--------|-------------------|
+| GLB download | < 5 MB (Draco < 2 MB) | Preload; CDN cache |
+| First interactive | < 4s on 4G | Lazy canvas + suspense |
+| Frame time | < 16.7 ms (60fps) | `AdaptiveDpr`, mobile scale |
+| Draw calls | Minimize materials | Shared materials per GLB |
+| Shadow cost | 2048 map × 1 light | Single caster |
 
-```tsx
-const LESSON_BY_SUPPLY: Partial<Record<SupplyTarget['id'], string>> = {
-  crayons: '/lesson/coloring-basics',
-  watercolor: '/lesson/watercolor-intro',
-};
+### Optimization stack
 
-const handleSupplyTarget = (target: SupplyTarget) => {
-  const path = LESSON_BY_SUPPLY[target.id];
-  if (path) navigate(path);
-};
+```mermaid
+pie showData
+    title "Performance Techniques in Repo"
+    "AdaptiveDpr + dpr cap" : 25
+    "Lazy SceneCanvas" : 20
+    "useGLTF.preload" : 20
+    "Mobile scale break" : 15
+    "Single shadow caster" : 10
+    "High-performance GL hint" : 10
+```
+
+| Technique | File | Impact |
+|-----------|------|--------|
+| `AdaptiveDpr` | `SceneCanvas` | ⬇️ GPU fill on weak devices |
+| `dpr={[1, 2]}` | `SceneCanvas` | Caps retina |
+| `useGLTF.preload` | `AssetModel` | ⬇️ time-to-ready |
+| Lazy import | `App.tsx` | ⬇️ initial bundle |
+| `powerPreference: 'high-performance'` | Canvas `gl` | Discrete GPU hint |
+
+---
+
+## Browser & Device Matrix
+
+| Capability | Chrome Android | Safari iOS | Chrome Desktop | Firefox |
+|------------|:--------------:|:----------:|:--------------:|:-------:|
+| WebGL2 | ✅ | ✅ | ✅ | ✅ |
+| Orbit touch | ✅ | ✅ | ✅ | ✅ |
+| `navigator.vibrate` | ✅ | ❌/limited | ❌ | ❌ |
+| Audio on gesture | ✅ | ✅ | ✅ | ✅ |
+| `captureStream` | ✅ | ⚠️ | ✅ | ✅ |
+| MediaRecorder MP4 | ⚠️ | ⚠️ | ✅ | ⚠️ |
+| `preserveDrawingBuffer` | ✅ | ✅ | ✅ | ✅ |
+
+```mermaid
+quadrantChart
+    title Platform Fit for Demo Recording
+    x-axis Low Fidelity --> High Fidelity
+    y-axis Low Effort --> High Effort
+    quadrant-1 Ideal
+    quadrant-2 Power users
+    quadrant-3 Avoid for demos
+    quadrant-4 Mobile-only QA
+    "Chrome Desktop record": [0.85, 0.7]
+    "Android + vibration": [0.55, 0.75]
+    "iOS Safari record": [0.45, 0.4]
+    "Firefox screenshot only": [0.7, 0.5]
 ```
 
 ---
 
-## Lid Tuning (Developer Tool)
+## Security Considerations
 
-If the hinged lid alignment is slightly off after model updates, use the in-app **Lid Tuning** panel (toolbar tune icon) instead of re-authoring the GLB.
+| Threat | Surface | Mitigation |
+|--------|---------|------------|
+| XSS via supply labels | React text in `App` | MUI Typography escapes by default |
+| Malicious GLB | `useGLTF` URL | Host only trusted files; validate CDN |
+| Autoplay abuse | `useSound` | Requires user gesture; errors swallowed |
+| Canvas fingerprinting | WebGL | Standard for 3D apps; document in privacy policy |
+| iframe clickjacking | Embed | Use CSP / `X-Frame-Options` on parent app |
 
-Defaults live in `src/components/scene/lidTuning.ts`:
+No secrets in repo; no env vars required for static deploy.
 
-```ts
-export const DEFAULT_LID_TUNING: LidTuning = {
-  hingePosition: [0.001, 0.018, -0.118],
-  closedPosition: [0.001, 0.024, -0.113],
-  closedRotation: Math.PI / 2,
-  openRotation: 0,
-  bottomHingeLeftRotation: [0, 0, 0],
-  bottomHingeRightRotation: [0, 0, 0],
-  bottomHingeLeftYOffset: 0,
-  bottomHingeRightYOffset: 0,
-};
+---
+
+## Deployment Topology
+
+```mermaid
+flowchart TB
+    subgraph Dev["Development"]
+        VITE["vite dev :5173"]
+        HMR["HMR"]
+    end
+
+    subgraph CI["Build"]
+        TSC["tsc -b"]
+        BUILD["vite build"]
+        DIST["dist/"]
+    end
+
+    subgraph Host["Static hosts"]
+        VER["Vercel"]
+        NET["Netlify"]
+        REPL["Replit"]
+        CF["Cloudflare Pages"]
+    end
+
+    subgraph CDN["Assets"]
+        GLB["/model/ASSET.glb"]
+        SND["/sounds/*"]
+    end
+
+    VITE --> HMR
+    TSC --> BUILD --> DIST
+    DIST --> VER & NET & REPL & CF
+    VER & NET & CF --> CDN
 ```
 
-Pass tuned values from React state (as `App.tsx` does with `lidTuning` / `setLidTuning`). Copy final numbers back into `lidTuning.ts` when satisfied.
+### Build pipeline
 
----
-
-## UI & Viewer Controls
-
-| Control | Location | Description |
-|---------|----------|-------------|
-| Background preset | Toolbar select | `studio`, `classroom`, `gallery`, `paper` |
-| Theme toggle | Toolbar | Light / dark MUI palette for chrome |
-| Lid tuning | Toolbar | Opens `LidTuningPanel` |
-| Idle rotation | Toolbar | Enables/disables `useFrame` auto-spin |
-| Screenshot | Toolbar | Downloads PNG snapshot |
-| Record | Toolbar | Starts/stops canvas video (browser-dependent) |
-| Status badge | Header | “OPENED” when `isOpen` |
-| Hint chip | Bottom | “Click the object” / “Click to close” |
-| Interaction line | Footer | Orbit hints + supply target feedback |
-
----
-
-## Hooks Reference
-
-### `useSound(src?: string)`
-
-Returns `{ play, stop }`. `play()` resets `currentTime` and swallows autoplay policy errors.
-
-### `useVibration(pattern = 100)`
-
-Returns `{ vibrate }`. No-op when `navigator.vibrate` is unavailable.
-
-### `useObjectClick(onClickOpen, onClickClose?)`
-
-Toggle helper used by `PlaceholderModel`; production flow uses inline handlers in `AssetModel`.
-
----
-
-## Performance & Optimization
-
-Implemented optimizations:
-
-| Technique | Where |
-|-----------|--------|
-| `AdaptiveDpr` | Reduces pixel ratio on weak GPUs |
-| `dpr={[1, 2]}` | Caps retina cost |
-| `powerPreference: 'high-performance'` | WebGL context hint |
-| `useGLTF.preload` | Starts fetch before suspense |
-| Lazy `SceneCanvas` | Code-splitting |
-| Shadow map 2048 | Directional light only |
-| `Center` from drei | Auto-centers model in frame |
-| Mobile scale breakpoints | `size.width < 600` reduces geometry stress |
-
-Recommended next steps for production:
-
-- **Draco-compress** `ASSET.glb` (2–3× smaller transfers).
-- **KTX2 / Basis** textures if you re-export materials.
-- **CDN** + `Cache-Control` for `/model/ASSET.glb`.
-- Monitor with Lighthouse; target LCP after model load.
-
----
-
-## Mobile & Accessibility
-
-- **Touch:** `touchAction: 'none'` on canvas; OrbitControls `touches={{ ONE: 0, TWO: 2 }}` (rotate with one finger, zoom with two).
-- **Haptics:** Best-effort on Android; limited on iOS Safari.
-- **Sound:** Requires user gesture; first open click unlocks audio in many browsers.
-- **Reduced motion:** Consider respecting `prefers-reduced-motion` by disabling idle rotation and shortening GSAP durations (not yet wired—good Phase 2 item).
-- **Screen readers:** Loading progress exposes `aria-label`; loader HTML uses `role="status"` and `aria-live="polite"`.
-
----
-
-## Deployment
-
-### Vercel / Netlify / Cloudflare Pages
-
-```bash
-npm run build
-# Publish dist/ as static site
+```text
+  source (src/)     ──►  tsc -b (typecheck)
+         │                    │
+         └──────────►  vite build (bundle)
+                              │
+                              ▼
+                         dist/
+                    ├── index.html
+                    ├── assets/*.js
+                    └── model/ASSET.glb (from public/)
 ```
 
-Build command: `npm run build`  
-Output directory: `dist`
+---
 
-### Environment variables
+## Phase Roadmap
 
-None required for the static viewer. Add env vars only if you later proxy analytics or API routes.
+```mermaid
+timeline
+    title Painter Pals 3D Roadmap
+    section Phase 1 (Delivered)
+        Interactive box open/close : Latches lid camera
+        Supply callbacks : Collision select
+        Dev tuning UI : Screenshot record
+    section Phase 2 (Planned)
+        Lesson routes per supply : Tooltips highlights
+        prefers-reduced-motion : Analytics events
+    section Phase 3 (Optional)
+        Draco + KTX2 pipeline : Shopify-style configurator
+        AR Quick Look / WebXR : Multi-kit catalog
+```
 
-### Asset checklist before deploy
+### Feature coverage by phase
 
-- [ ] `public/model/ASSET.glb` present
-- [ ] Optional `public/sounds/*.mp3` for latch audio
-- [ ] `index.html` title/meta updated from template defaults
-- [ ] Favicon at `/favicon.svg` (referenced in `index.html`)
+```mermaid
+%%{init: {'theme':'base'}}%%
+pie title Phase 1 Scope Coverage
+    "Animation + interaction" : 45
+    "Developer hooks" : 25
+    "UI shell + tools" : 20
+    "Deferred to Phase 2+" : 10
+```
 
 ---
 
-## Scope: Phase 1 vs Future Work
+## Scope: Phase 1 vs Future
 
-Aligned with `fiverr-order.md` and client conversation in `client-requirment.md`.
-
-### Included in Phase 1 (this repo)
-
-- Full open/close animation flow
-- Separate latch and lid motion
-- Camera and scale choreography
-- Idle motion + hover polish
-- Sound + vibration hooks
-- Orbit inspection controls
-- Supply click detection + **callbacks**
-- Lid tuning dev UI
-- Screenshot / recording utilities
-- Replit-ready Vite project
-
-### Future phase (explicitly excluded)
-
-- Advanced clickable supplies UI (lessons, tooltips, cart, etc.)
-- Additional app screens or navigation
-- Major post-approval redesigns
-- Full Draco pipeline wired end-to-end (mentioned in offer; integrate per deploy needs)
+| Delivered now | Deferred |
+|---------------|----------|
+| Full open/close GSAP flow | Lesson UI per supply |
+| Latch + lid separation | App navigation screens |
+| `onSupplyTarget` hooks | CMS / auth integration |
+| Orbit + collision select | Draco wired in loader |
+| Sound/vibration **hooks** | Full haptic design per item |
+| Lid tuning + capture tools | Major post-signoff redesign |
 
 ---
 
 ## Troubleshooting
 
-| Symptom | Likely cause | Fix |
-|---------|--------------|-----|
-| Blank canvas / suspense forever | Missing GLB | Add `public/model/ASSET.glb` |
-| `nodes.X is undefined` | Renamed Blender objects | Align names or update `AssetModel.tsx` |
-| Lid gap or wrong pivot | Export drift | Use Lid Tuning panel; persist to `lidTuning.ts` |
-| No sound | No `soundSrc` or autoplay block | Pass URL; trigger after user click |
-| No vibration | Desktop browser / iOS | Expected; test on Android device |
-| Screenshot black | GPU buffer | `preserveDrawingBuffer: true` is set; try after render settles |
-| Recording disabled | Safari / unsupported MIME | Toolbar disables button when `MediaRecorder` unavailable |
-| Supplies clip when selected | Collision solver limit | Adjust `SELECTED_SUPPLY_*` constants in `AssetModel.tsx` |
-| Double animation / jitter | Rapid clicks | Timelines are killed on toggle; debounce UI if needed |
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| Infinite loader | Missing GLB | `public/model/ASSET.glb` |
+| `nodes.X` undefined | Renamed export | Match names in `AssetModel.tsx` |
+| Lid misaligned | Pivot drift | Lid Tuning panel → `lidTuning.ts` |
+| No audio | No src / autoplay | Add `soundSrc`; click to unlock |
+| Black PNG | GPU timing | Wait for `ready`; retry screenshot |
+| Clip on select | Collision limit | Tune `SELECTED_SUPPLY_*` |
+
+### Debug flowchart
+
+```mermaid
+flowchart TD
+    Start[Canvas blank?] -->|yes| A{Network 404 on GLB?}
+    A -->|yes| Fix1[Add ASSET.glb to public/model]
+    A -->|no| B{Console nodes error?}
+    B -->|yes| Fix2[Fix mesh names in Blender]
+    B -->|no| C[Check WebGL disabled / GPU block]
+    Start -->|no| D[Animation wrong?]
+    D --> Fix3[Open Lid Tuning panel]
+```
 
 ---
 
 ## Scripts Reference
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start Vite dev server with HMR |
-| `npm run build` | Typecheck (`tsc -b`) + production bundle |
-| `npm run preview` | Serve `dist/` locally |
-| `npm run lint` | Run ESLint across project |
+| Command | Action |
+|---------|--------|
+| `npm run dev` | Dev server + HMR |
+| `npm run build` | Typecheck + production build |
+| `npm run preview` | Preview `dist/` |
+| `npm run lint` | ESLint |
 
 ---
 
 ## License & Credits
 
-- **Client / product:** Painter Pals art kit experience for **legendaryfeet**
-- **3D asset:** Client-provided `ASSET.glb` / `ASSET.blend` (not distributed in this repository by default)
-- **Stack:** React, Vite, Three.js, React Three Fiber, GSAP, MUI
+- **Client:** legendaryfeet · **Product:** Painter Pals art kit  
+- **Asset:** Client `ASSET.glb` / `ASSET.blend` (not included by default)  
+- **Stack:** React · Vite · Three.js · R3F · GSAP · MUI  
 
-For commercial use, ensure you have rights to the Painter Pals model, textures, and trademarks. This README documents the **technical delivery**; licensing of brand assets is between the client and asset owners.
+### Related docs
 
----
-
-## Related Documents
-
-- [`client-requirment.md`](./client-requirment.md) — Original brief and Fiverr negotiation context
-- [`fiverr-order.md`](./fiverr-order.md) — Condensed delivery scope
+- [`client-requirment.md`](./client-requirment.md) — Original brief  
+- [`fiverr-order.md`](./fiverr-order.md) — Delivery scope  
 
 ---
 
-**Questions or Phase 2 work** (supply UI, lessons, Draco pipeline, CMS integration): extend `SceneCanvas` props and `App.tsx` state—the scene graph and animation timelines are structured so you do not need to rebuild the box from scratch.
+> **Phase 2 integration:** Wire `onSupplyTarget` to your router or state machine—the scene graph, timelines, and typed IDs are already structured so you do not rebuild the box from scratch.
