@@ -19,7 +19,7 @@ An interactive, browser-based **3D product experience** for the **Painter Pals**
 - [System Context](#system-context)
 - [Feature Matrix](#feature-matrix)
 - [Animation Flow](#animation-flow)
-- [GSAP Open Timeline (Gantt)](#gsap-open-timeline-gantt)
+- [GSAP Open Timeline](#gsap-open-timeline)
 - [Interaction Sequence](#interaction-sequence)
 - [Scene Graph Hierarchy](#scene-graph-hierarchy)
 - [Supply Target Map](#supply-target-map)
@@ -225,35 +225,79 @@ journey
 
 ---
 
-## GSAP Open Timeline (Gantt)
+## GSAP Open Timeline
 
-Approximate **master open timeline** from `AssetModel.handleOpen` (durations in seconds):
+Approximate **master open timeline** from `AssetModel.handleOpen` (durations in seconds).
+
+> **Note:** GitHub’s Mermaid renderer does not support Gantt charts with `dateFormat X` and sub-second numeric offsets (it raises `Invalid date:0.28`). Use the **ASCII timeline** and **segment table** below on GitHub; the **flowchart** version renders everywhere.
+
+### Visual timeline (ASCII — GitHub-safe)
+
+Times are approximate wall-clock positions on the master timeline (~**1.45s** total active choreography).
+
+```text
+seconds   0.0    0.2    0.4    0.6    0.8    1.0    1.2    1.4    1.6
+          |------|------|------|------|------|------|------|------|
+Latches   [lift 0.18][settle 0.16]
+Lid              [======== rotate + hinge move 0.82 ========]
+Box                      [=== root rot 0.75 ===]
+                         [=== scale 0.75 ====]
+                         [==== camera 0.85 =====]
+Supplies                              [crayons 0.44]
+                                       [markers 0.44]
+                                        [oil 0.40]
+                                         [glue/eraser/clips 0.38]
+                                         [lid-tray stagger 0.42]
+                                         [micro-rotations 0.42]
+          ^       ^       ^ overlapping GSAP offsets (<, -=) tie segments together
+```
+
+### Parallel lanes (Mermaid flowchart — GitHub-safe)
 
 ```mermaid
-gantt
-    title Open Timeline (total ~1.4s active choreography)
-    dateFormat X
-    axisFormat %L s
+flowchart LR
+    subgraph T0["0.00s – 0.34s"]
+        L1["Latch lift 0.18s"]
+        L2["Latch settle 0.16s"]
+        L1 --> L2
+    end
 
+    subgraph T1["~0.28s – 1.10s"]
+        LD["Lid rotate + hinge 0.82s"]
+    end
+
+    subgraph T2["~0.58s – 1.43s"]
+        RT["Root rotation 0.75s"]
+        SC["Scale + Y 0.75s"]
+        CM["Camera 0.85s"]
+    end
+
+    subgraph T3["~1.01s – 1.45s"]
+        SP["Supply pops + rotations 0.38–0.44s"]
+    end
+
+    T0 --> T1
+    T1 --> T2
+    T2 --> T3
+```
+
+### Event order (Mermaid timeline — GitHub-safe)
+
+```mermaid
+timeline
+    title Open sequence (chronological milestones)
     section Latches
-    Latch lift (back.out)     :a1, 0, 0.18
-    Latch settle              :a2, after a1, 0.16
-
-    section Lid
-    Lid rotate + hinge move   :b1, 0.28, 0.82
-
-    section Box
-    Root rotation             :c1, 0.58, 0.75
-    Scale + Y lift            :c2, 0.58, 0.75
-    Camera to showcase        :c3, 0.58, 0.85
-
+        0.00s : Timeline starts — idle stops
+        0.18s : Latch lift complete
+        0.34s : Latches settled
+    section Lid and box
+        0.28s : Lid rotation begins (overlaps latches)
+        1.10s : Lid at open pose
+        0.58s : Root scale / rotation / camera begin
+        1.43s : Camera at showcase position
     section Supplies
-    Crayons pop               :d1, 0.90, 0.44
-    Markers pop               :d2, 0.94, 0.44
-    Oil pastels               :d3, 0.98, 0.40
-    Glue/Eraser/Clips         :d4, 1.01, 0.38
-    Lid-tray items stagger    :d5, 1.01, 0.42
-    Supply micro-rotations    :d6, 1.01, 0.42
+        1.01s : Bottom + lid supplies pop (staggered)
+        1.45s : onComplete → state open
 ```
 
 ### Timeline segment reference
@@ -753,12 +797,14 @@ Closed base scale   3.1                      4.25
 Open target scale   3.35                     4.75
 ```
 
-```mermaid
-xychart-beta
-    title "Root Scale by Viewport"
-    x-axis ["Closed Mobile", "Open Mobile", "Closed Desktop", "Open Desktop"]
-    y-axis "scale factor" 3 --> 5
-    bar [3.1, 3.35, 4.25, 4.75]
+```text
+Root scale by viewport (higher = larger on screen)
+
+Closed Mobile  ████████████████░░░░  3.10
+Open Mobile    █████████████████░░░  3.35
+Closed Desktop ██████████████████████  4.25
+Open Desktop   ███████████████████████ 4.75
+               3.0                   4.0                   5.0
 ```
 
 ### Root rotation constants
@@ -964,19 +1010,21 @@ pie showData
 | MediaRecorder MP4 | ⚠️ | ⚠️ | ✅ | ⚠️ |
 | `preserveDrawingBuffer` | ✅ | ✅ | ✅ | ✅ |
 
-```mermaid
-quadrantChart
-    title Platform Fit for Demo Recording
-    x-axis Low Fidelity --> High Fidelity
-    y-axis Low Effort --> High Effort
-    quadrant-1 Ideal
-    quadrant-2 Power users
-    quadrant-3 Avoid for demos
-    quadrant-4 Mobile-only QA
-    "Chrome Desktop record": [0.85, 0.7]
-    "Android + vibration": [0.55, 0.75]
-    "iOS Safari record": [0.45, 0.4]
-    "Firefox screenshot only": [0.7, 0.5]
+| Platform | Fidelity | Effort | Recommendation |
+|----------|:--------:|:------:|----------------|
+| Chrome Desktop + record | High | Medium | **Best** for demo videos |
+| Android + vibration | Medium | Low | **Best** for haptic QA |
+| Firefox | Medium | Low | Screenshot-first; recording varies |
+| iOS Safari | Medium–Low | High | Test early; recording often limited |
+
+```text
+  High Fidelity
+       ^
+       |     [Chrome Desktop record]
+       |              [Firefox screenshot]
+       |   [Android + vibration]
+       |        [iOS Safari record]
+       +------------------------------------> Low Effort
 ```
 
 ---
