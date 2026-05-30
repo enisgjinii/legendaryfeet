@@ -1,16 +1,22 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef, type RefObject } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Environment, Center, ContactShadows, AdaptiveDpr, Html, useProgress } from '@react-three/drei';
 import { Lights } from './Lights';
 import { Controls } from './Controls';
-import { AssetModel, type LidTuning, type SupplyTarget } from './AssetModel';
+import { AssetModel, type AssetModelHandle, type LidTuning, type SupplyTarget } from './AssetModel';
+import type { ModelExportPose } from '../../utils/export';
 
 export type ViewerState = 'loading' | 'ready' | 'opening' | 'open' | 'closing' | 'closed' | 'error';
+
+export type SceneCanvasHandle = {
+  exportModel: (pose: ModelExportPose) => Promise<void>;
+};
 
 interface SceneCanvasProps {
   lidTuning?: LidTuning;
   rotationEnabled?: boolean;
   soundSrc?: string;
+  sceneApiRef?: RefObject<SceneCanvasHandle | null>;
   onCanvasReady?: (canvas: HTMLCanvasElement) => void;
   onOpen?: () => void;
   onClose?: () => void;
@@ -47,10 +53,55 @@ function SceneLoader() {
   );
 }
 
+function SceneContent({
+  lidTuning,
+  rotationEnabled,
+  soundSrc,
+  modelApiRef,
+  onOpen,
+  onClose,
+  onSupplyTargetClear,
+  onSupplyTarget,
+  onStateChange,
+}: Omit<SceneCanvasProps, 'onCanvasReady' | 'sceneApiRef'> & {
+  modelApiRef: RefObject<AssetModelHandle | null>;
+}) {
+  return (
+    <>
+      <Lights />
+      <Controls />
+      <Environment preset="city" />
+      <Center>
+        <AssetModel
+          src="/model/ASSET.glb"
+          lidTuning={lidTuning}
+          rotationEnabled={rotationEnabled}
+          soundSrc={soundSrc}
+          exportApiRef={modelApiRef}
+          onOpen={onOpen}
+          onClose={onClose}
+          onSupplyTargetClear={onSupplyTargetClear}
+          onSupplyTarget={onSupplyTarget}
+          onStateChange={onStateChange}
+        />
+      </Center>
+      <ContactShadows
+        position={[0, -0.55, 0]}
+        opacity={0.5}
+        scale={6}
+        blur={2.5}
+        far={3}
+        color="#1a1a2e"
+      />
+    </>
+  );
+}
+
 export function SceneCanvas({
   lidTuning,
   rotationEnabled = true,
   soundSrc,
+  sceneApiRef,
   onCanvasReady,
   onOpen,
   onClose,
@@ -58,6 +109,25 @@ export function SceneCanvas({
   onSupplyTarget,
   onStateChange,
 }: SceneCanvasProps) {
+  const modelApiRef = useRef<AssetModelHandle | null>(null);
+
+  useEffect(() => {
+    if (!sceneApiRef) return undefined;
+
+    sceneApiRef.current = {
+      exportModel: (pose) => {
+        if (!modelApiRef.current) {
+          return Promise.reject(new Error('3D model is not ready yet.'));
+        }
+        return modelApiRef.current.exportGlb(pose);
+      },
+    };
+
+    return () => {
+      sceneApiRef.current = null;
+    };
+  }, [sceneApiRef]);
+
   return (
     <Canvas
       shadows
@@ -69,29 +139,16 @@ export function SceneCanvas({
     >
       <AdaptiveDpr pixelated />
       <Suspense fallback={<SceneLoader />}>
-        <Lights />
-        <Controls />
-        <Environment preset="city" />
-        <Center>
-          <AssetModel
-            src="/model/ASSET.glb"
-            lidTuning={lidTuning}
-            rotationEnabled={rotationEnabled}
-            soundSrc={soundSrc}
-            onOpen={onOpen}
-            onClose={onClose}
-            onSupplyTargetClear={onSupplyTargetClear}
-            onSupplyTarget={onSupplyTarget}
-            onStateChange={onStateChange}
-          />
-        </Center>
-        <ContactShadows
-          position={[0, -0.55, 0]}
-          opacity={0.5}
-          scale={6}
-          blur={2.5}
-          far={3}
-          color="#1a1a2e"
+        <SceneContent
+          lidTuning={lidTuning}
+          rotationEnabled={rotationEnabled}
+          soundSrc={soundSrc}
+          modelApiRef={modelApiRef}
+          onOpen={onOpen}
+          onClose={onClose}
+          onSupplyTargetClear={onSupplyTargetClear}
+          onSupplyTarget={onSupplyTarget}
+          onStateChange={onStateChange}
         />
       </Suspense>
     </Canvas>

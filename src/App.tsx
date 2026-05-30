@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import type { ViewerState } from './components/scene/SceneCanvas';
+import type { SceneCanvasHandle, ViewerState } from './components/scene/SceneCanvas';
 import type { SupplyTarget } from './components/scene/AssetModel';
 import { DEFAULT_LID_TUNING } from './components/scene/lidTuning';
 import { LiquidOptions } from './components/ui/LiquidOptions';
@@ -12,6 +12,7 @@ import {
   exportCanvasImage,
   pickRecordingProfile,
   type ImageExportFormat,
+  type ModelExportPose,
   type VideoExportFormat,
 } from './utils/export';
 
@@ -27,7 +28,9 @@ function App() {
   const [canRecord, setCanRecord] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [preferredVideoFormat, setPreferredVideoFormat] = useState<VideoExportFormat>('webm');
+  const [isExportingModel, setIsExportingModel] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sceneApiRef = useRef<SceneCanvasHandle | null>(null);
   const recorderRef = useRef(new CanvasRecorder());
 
   const selectedBackground = BACKGROUND_PRESETS[background];
@@ -52,6 +55,17 @@ function App() {
     if (!canvas) return;
     await exportCanvasImage(canvas, format);
   }, []);
+
+  const handleExportModel = useCallback(async (pose: ModelExportPose) => {
+    if (!sceneApiRef.current || isExportingModel) return;
+
+    setIsExportingModel(true);
+    try {
+      await sceneApiRef.current.exportModel(pose);
+    } finally {
+      setIsExportingModel(false);
+    }
+  }, [isExportingModel]);
 
   const handleToggleRecording = useCallback(async () => {
     const canvas = canvasRef.current;
@@ -99,6 +113,7 @@ function App() {
           <SceneCanvas
             lidTuning={DEFAULT_LID_TUNING}
             rotationEnabled={isRotationEnabled}
+            sceneApiRef={sceneApiRef}
             onClose={handleClose}
             onSupplyTargetClear={() => setLastSupplyTarget(null)}
             onSupplyTarget={handleSupplyTarget}
@@ -110,17 +125,21 @@ function App() {
 
       <LiquidOptions
         background={background}
+        canExportModel={viewerState !== 'loading'}
         canRecord={canRecord}
+        isExportingModel={isExportingModel}
         isRecording={isRecording}
         isRotationEnabled={isRotationEnabled}
         preferredVideoFormat={preferredVideoFormat}
         onBackgroundChange={setBackground}
         onExportImage={handleExportImage}
+        onExportModel={handleExportModel}
         onToggleRecording={handleToggleRecording}
         onToggleRotation={() => setIsRotationEnabled((current) => !current)}
       />
 
       <LiquidShell
+        isExportingModel={isExportingModel}
         isRecording={isRecording}
         lastSupplyTarget={lastSupplyTarget}
         viewerState={viewerState}

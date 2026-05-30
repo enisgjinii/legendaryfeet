@@ -1,6 +1,9 @@
-export type ImageExportFormat = 'png' | 'jpeg' | 'webp';
+import type { Object3D } from 'three';
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 
+export type ImageExportFormat = 'png' | 'jpeg' | 'webp';
 export type VideoExportFormat = 'mp4' | 'webm';
+export type ModelExportPose = 'closed' | 'open';
 
 const IMAGE_MIME: Record<ImageExportFormat, string> = {
   png: 'image/png',
@@ -123,3 +126,24 @@ export class CanvasRecorder {
 export const downloadRecording = (blob: Blob, format: VideoExportFormat) => {
   downloadBlob(blob, `painter-pals-${Date.now()}.${format}`);
 };
+
+export const exportObjectAsGlb = (object: Object3D, filename: string): Promise<void> => (
+  new Promise((resolve, reject) => {
+    const exporter = new GLTFExporter();
+
+    exporter.parse(
+      object,
+      (result) => {
+        if (!(result instanceof ArrayBuffer)) {
+          reject(new Error('GLB export failed.'));
+          return;
+        }
+
+        downloadBlob(new Blob([result], { type: 'model/gltf-binary' }), filename);
+        resolve();
+      },
+      (error) => reject(error instanceof Error ? error : new Error('GLB export failed.')),
+      { binary: true },
+    );
+  })
+);

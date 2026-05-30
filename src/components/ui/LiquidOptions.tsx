@@ -4,16 +4,19 @@ import {
   BACKGROUND_PRESETS,
   type BackgroundPresetId,
 } from '../../types/viewer';
-import type { ImageExportFormat, VideoExportFormat } from '../../utils/export';
+import type { ImageExportFormat, ModelExportPose, VideoExportFormat } from '../../utils/export';
 
 interface LiquidOptionsProps {
   background: BackgroundPresetId;
+  canExportModel: boolean;
   canRecord: boolean;
+  isExportingModel: boolean;
   isRecording: boolean;
   isRotationEnabled: boolean;
   preferredVideoFormat: VideoExportFormat;
   onBackgroundChange: (id: BackgroundPresetId) => void;
   onExportImage: (format: ImageExportFormat) => void;
+  onExportModel: (pose: ModelExportPose) => void;
   onToggleRecording: () => void;
   onToggleRotation: () => void;
 }
@@ -26,12 +29,15 @@ const IMAGE_EXPORTS: Array<{ format: ImageExportFormat; label: string }> = [
 
 export function LiquidOptions({
   background,
+  canExportModel,
   canRecord,
+  isExportingModel,
   isRecording,
   isRotationEnabled,
   preferredVideoFormat,
   onBackgroundChange,
   onExportImage,
+  onExportModel,
   onToggleRecording,
   onToggleRotation,
 }: LiquidOptionsProps) {
@@ -109,6 +115,34 @@ export function LiquidOptions({
               onClick={onToggleRotation}
             >
               <span className="liquid-options-toggle-knob" />
+            </button>
+          </div>
+
+          <p className="liquid-options-heading">Export 3D model</p>
+          <div className="liquid-options-segment" role="group" aria-label="Export 3D model">
+            <button
+              type="button"
+              role="menuitem"
+              className="liquid-options-chip"
+              disabled={!canExportModel || isExportingModel}
+              onClick={() => {
+                void onExportModel('closed');
+                setOpen(false);
+              }}
+            >
+              Closed GLB
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="liquid-options-chip"
+              disabled={!canExportModel || isExportingModel}
+              onClick={() => {
+                void onExportModel('open');
+                setOpen(false);
+              }}
+            >
+              Open GLB
             </button>
           </div>
 

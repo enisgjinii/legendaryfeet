@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import gsap from 'gsap';
 import { useSound } from '../../hooks/useSound';
 import { useVibration } from '../../hooks/useVibration';
+import { exportObjectAsGlb, type ModelExportPose } from '../../utils/export';
 import type { ViewerState } from './SceneCanvas';
 import { DEFAULT_LID_TUNING } from './lidTuning';
 
@@ -61,12 +62,17 @@ interface AssetModelProps {
   soundSrc?: string;
   lidTuning?: LidTuning;
   rotationEnabled?: boolean;
+  exportApiRef?: RefObject<AssetModelHandle | null>;
   onOpen?: () => void;
   onClose?: () => void;
   onSupplyTargetClear?: () => void;
   onSupplyTarget?: (target: SupplyTarget) => void;
   onStateChange?: (state: ViewerState) => void;
 }
+
+export type AssetModelHandle = {
+  exportGlb: (pose: ModelExportPose) => Promise<void>;
+};
 
 type InteractionState = 'closed' | 'opening' | 'open' | 'closing';
 type SupplyTargetId =
@@ -164,6 +170,24 @@ const SUPPLY_COLLISION_FORWARD_STEP = 0.012;
 const SUPPLY_COLLISION_MAX_STEPS = 8;
 const SUPPLY_SELECT_DURATION = 0.34;
 
+type ObjectSnapshot = {
+  position: THREE.Vector3;
+  rotation: THREE.Euler;
+  scale: THREE.Vector3;
+};
+
+const snapshotObject = (object: THREE.Object3D): ObjectSnapshot => ({
+  position: object.position.clone(),
+  rotation: object.rotation.clone(),
+  scale: object.scale.clone(),
+});
+
+const restoreObject = (object: THREE.Object3D, snapshot: ObjectSnapshot) => {
+  object.position.copy(snapshot.position);
+  object.rotation.copy(snapshot.rotation);
+  object.scale.copy(snapshot.scale);
+};
+
 const ModelMesh = forwardRef<THREE.Mesh, MeshSpec>(function ModelMesh(
   { mesh, material, position, rotation, onClick },
   ref,
@@ -189,6 +213,7 @@ export function AssetModel({
   soundSrc,
   lidTuning = DEFAULT_LID_TUNING,
   rotationEnabled = true,
+  exportApiRef,
   onOpen,
   onClose,
   onSupplyTargetClear,
@@ -317,6 +342,110 @@ export function AssetModel({
     rulerRef.current.position.set(...lidRelPos.ruler);
     rulerRef.current.rotation.set(0, 0, 0);
   }, [lidRelPos, lidTuning.closedPosition, lidTuning.closedRotation]);
+
+  const applyClosedExportPose = useCallback(() => {
+    resetMovingParts();
+    groupRef.current.rotation.set(CLOSED_ROOT_ROTATION.x, CLOSED_ROOT_ROTATION.y, CLOSED_ROOT_ROTATION.z);
+    groupRef.current.position.set(0, 0, 0);
+    groupRef.current.scale.set(1, 1, 1);
+  }, [resetMovingParts]);
+
+  const applyOpenExportPose = useCallback(() => {
+    resetMovingParts();
+    lidAssemblyRef.current.rotation.set(lidTuning.openRotation, 0, 0);
+    lidAssemblyRef.current.position.set(...lidTuning.hingePosition);
+
+    crayonsRef.current.position.set(POS.crayons[0], POS.crayons[1] + 0.03, POS.crayons[2] + 0.035);
+    markersRef.current.position.set(POS.markers[0], POS.markers[1] + 0.036, POS.markers[2] + 0.04);
+    oilPastelsRef.current.position.set(POS.oilPastels[0], POS.oilPastels[1] + 0.026, POS.oilPastels[2] + 0.03);
+    glueRef.current.position.set(POS.glue[0], POS.glue[1] + 0.025, POS.glue[2] + 0.024);
+    eraserRef.current.position.set(POS.eraser[0], POS.eraser[1] + 0.031, POS.eraser[2] + 0.028);
+    paperClipsRef.current.position.set(POS.paperClips[0], POS.paperClips[1] + 0.037, POS.paperClips[2] + 0.032);
+
+    const openLidItems = [
+      { ref: waterRef, rel: lidRelPos.waterColor },
+      { ref: plasticGlassRef, rel: lidRelPos.plasticGlass },
+      { ref: paintBrushRef, rel: lidRelPos.paintBrush },
+      { ref: coloredPencilsRef, rel: lidRelPos.coloredPencils },
+      { ref: sharpenerRef, rel: lidRelPos.sharpener },
+      { ref: rulerRef, rel: lidRelPos.ruler },
+    ];
+
+    openLidItems.forEach(({ ref, rel }, index) => {
+      ref.current.position.set(
+        rel[0],
+        rel[1] + 0.014 + index * 0.0025,
+        rel[2] + 0.018 + index * 0.002,
+      );
+      ref.current.rotation.set(0, 0, 0);
+    });
+
+    crayonsRef.current.rotation.set(0, 0, -0.025);
+    oilPastelsRef.current.rotation.set(0, 0, 0.018);
+    markersRef.current.rotation.set(0, 0, 0.026);
+    glueRef.current.rotation.set(0, 0, -0.018);
+    paintBrushRef.current.rotation.set(0, 0, 0.018);
+    coloredPencilsRef.current.rotation.set(0, 0, -0.012);
+
+    groupRef.current.rotation.set(OPEN_ROOT_ROTATION.x, OPEN_ROOT_ROTATION.y, OPEN_ROOT_ROTATION.z);
+    groupRef.current.position.set(0, 0.08, 0);
+    groupRef.current.scale.set(1, 1, 1);
+  }, [lidRelPos, lidTuning.hingePosition, lidTuning.openRotation, resetMovingParts]);
+
+  const exportGlb = useCallback(async (pose: ModelExportPose) => {
+    masterTlRef.current?.kill();
+    selectedSupplyTweenRef.current?.kill();
+
+    const supplyRefs = [
+      crayonsRef,
+      oilPastelsRef,
+      markersRef,
+      glueRef,
+      eraserRef,
+      paperClipsRef,
+      waterRef,
+      plasticGlassRef,
+      paintBrushRef,
+      coloredPencilsRef,
+      sharpenerRef,
+      rulerRef,
+    ];
+
+    const snapshots = {
+      group: snapshotObject(groupRef.current),
+      lid: snapshotObject(lidAssemblyRef.current),
+      latches: [snapshotObject(latchLeftRef.current), snapshotObject(latchRightRef.current)],
+      supplies: supplyRefs.map((ref) => snapshotObject(ref.current)),
+    };
+
+    try {
+      if (pose === 'closed') {
+        applyClosedExportPose();
+      } else {
+        applyOpenExportPose();
+      }
+
+      groupRef.current.updateMatrixWorld(true);
+      await exportObjectAsGlb(groupRef.current, `painter-pals-${pose}.glb`);
+    } finally {
+      restoreObject(groupRef.current, snapshots.group);
+      restoreObject(lidAssemblyRef.current, snapshots.lid);
+      restoreObject(latchLeftRef.current, snapshots.latches[0]!);
+      restoreObject(latchRightRef.current, snapshots.latches[1]!);
+      supplyRefs.forEach((ref, index) => {
+        restoreObject(ref.current, snapshots.supplies[index]!);
+      });
+      groupRef.current.updateMatrixWorld(true);
+    }
+  }, [applyClosedExportPose, applyOpenExportPose]);
+
+  useEffect(() => {
+    if (!exportApiRef) return undefined;
+    exportApiRef.current = { exportGlb };
+    return () => {
+      exportApiRef.current = null;
+    };
+  }, [exportApiRef, exportGlb]);
 
   const getSupplyTargets = useCallback((): SupplyHoverTarget[] => [
     { id: 'crayons', object: crayonsRef.current, restingY: POS.crayons[1] + 0.03, restingZ: POS.crayons[2] + 0.035 },

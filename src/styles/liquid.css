@@ -194,6 +194,11 @@ body {
   color: var(--liquid-accent);
 }
 
+.liquid-options-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .liquid-options-row {
   display: flex;
   align-items: center;
