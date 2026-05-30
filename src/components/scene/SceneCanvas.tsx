@@ -28,17 +28,17 @@ function SceneLoader() {
         role="status"
         aria-live="polite"
         style={{
-          minWidth: 180,
-          padding: '12px 14px',
-          border: '1px solid rgba(255,255,255,0.16)',
-          borderRadius: 8,
-          background: 'rgba(7, 10, 18, 0.82)',
-          color: '#f7f8fb',
-          font: '500 12px/1.4 Roboto, system-ui, sans-serif',
+          minWidth: 160,
+          padding: '12px 18px',
+          border: '1px solid rgba(255, 255, 255, 0.62)',
+          borderRadius: 22,
+          background: 'rgba(255, 255, 255, 0.72)',
+          color: 'rgba(15, 23, 42, 0.88)',
+          font: '600 13px/1.35 -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
           textAlign: 'center',
-          letterSpacing: 0.8,
-          textTransform: 'uppercase',
-          backdropFilter: 'blur(10px)',
+          letterSpacing: '-0.02em',
+          boxShadow: '0 12px 40px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+          backdropFilter: 'blur(40px) saturate(180%)',
         }}
       >
         Loading model {Math.round(progress)}%
