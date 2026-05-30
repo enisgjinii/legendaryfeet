@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { SceneCanvasHandle, ViewerState } from './components/scene/SceneCanvas';
 import type { SupplyTarget } from './components/scene/AssetModel';
 import { DEFAULT_LID_TUNING } from './components/scene/lidTuning';
+import { LiquidLogo } from './components/ui/LiquidLogo';
 import { LiquidOptions } from './components/ui/LiquidOptions';
 import { LiquidShell } from './components/ui/LiquidShell';
 import { BACKGROUND_PRESETS, type BackgroundPresetId } from './types/viewer';
@@ -122,6 +123,8 @@ function App() {
           />
         </Suspense>
       </div>
+
+      <LiquidLogo />
 
       <LiquidOptions
         background={background}

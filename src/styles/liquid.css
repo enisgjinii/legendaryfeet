@@ -66,6 +66,30 @@ body {
   -webkit-backdrop-filter: blur(32px) saturate(160%);
 }
 
+.liquid-logo-wrap {
+  position: absolute;
+  top: calc(14px + var(--safe-top));
+  left: calc(14px + var(--safe-left));
+  z-index: 12;
+  pointer-events: none;
+}
+
+.liquid-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border-radius: 18px;
+}
+
+.liquid-logo-image {
+  display: block;
+  height: 56px;
+  width: 56px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
 .liquid-caption-wrap {
   position: absolute;
   left: calc(16px + var(--safe-left));
@@ -280,6 +304,22 @@ body {
 }
 
 @media (max-width: 480px) {
+  .liquid-logo-wrap {
+    top: calc(12px + var(--safe-top));
+    left: calc(12px + var(--safe-left));
+  }
+
+  .liquid-logo {
+    padding: 7px;
+    border-radius: 16px;
+  }
+
+  .liquid-logo-image {
+    height: 48px;
+    width: 48px;
+    border-radius: 11px;
+  }
+
   .liquid-caption-wrap {
     left: calc(12px + var(--safe-left));
     right: calc(12px + var(--safe-right));

@@ -6,6 +6,7 @@ import gsap from 'gsap';
 import { useSound } from '../../hooks/useSound';
 import { useVibration } from '../../hooks/useVibration';
 import { exportObjectAsGlb, type ModelExportPose } from '../../utils/export';
+import { resolveSupplySelectionPose } from '../../utils/supplyCollision';
 import type { ViewerState } from './SceneCanvas';
 import { DEFAULT_LID_TUNING } from './lidTuning';
 
@@ -118,6 +119,7 @@ type MeshSpec = {
 type SupplyHoverTarget = {
   id: SupplyTargetId;
   object: THREE.Object3D;
+  restingX: number;
   restingY: number;
   restingZ: number;
 };
@@ -163,12 +165,25 @@ const withYOffset = (
 
 const CLOSED_ROOT_ROTATION = { x: -0.18, y: 0.06, z: 0 };
 const OPEN_ROOT_ROTATION = { x: 0.12, y: Math.PI * 0.14, z: 0 };
-const SELECTED_SUPPLY_LIFT = 0.014;
-const SELECTED_SUPPLY_FORWARD_OFFSET = 0.052;
-const SUPPLY_COLLISION_CLEARANCE = 0.006;
-const SUPPLY_COLLISION_FORWARD_STEP = 0.012;
-const SUPPLY_COLLISION_MAX_STEPS = 8;
+const SELECTED_SUPPLY_LIFT = 0.012;
+const SELECTED_SUPPLY_FORWARD_OFFSET = 0.036;
+const SUPPLY_COLLISION_CLEARANCE = 0.01;
 const SUPPLY_SELECT_DURATION = 0.34;
+
+const SUPPLY_NEIGHBOR_IDS: Partial<Record<SupplyTargetId, SupplyTargetId[]>> = {
+  crayons: ['oilPastels', 'markers'],
+  oilPastels: ['crayons', 'markers'],
+  markers: ['crayons', 'oilPastels', 'glue', 'eraser', 'paperClips'],
+  glue: ['markers', 'eraser', 'paperClips'],
+  eraser: ['markers', 'glue', 'paperClips'],
+  paperClips: ['markers', 'glue', 'eraser'],
+  watercolor: ['plasticGlass', 'paintBrush'],
+  plasticGlass: ['watercolor', 'paintBrush', 'coloredPencils'],
+  paintBrush: ['watercolor', 'plasticGlass', 'coloredPencils', 'sharpener'],
+  coloredPencils: ['paintBrush', 'plasticGlass', 'sharpener', 'ruler'],
+  sharpener: ['coloredPencils', 'ruler', 'paintBrush'],
+  ruler: ['coloredPencils', 'sharpener'],
+};
 
 type ObjectSnapshot = {
   position: THREE.Vector3;
@@ -241,8 +256,6 @@ export function AssetModel({
   const isHovered = useRef(false);
   const masterTlRef = useRef<gsap.core.Timeline | null>(null);
   const stateRef = useRef<InteractionState>('closed');
-  const selectedSupplyBoundsRef = useRef(new THREE.Box3());
-  const neighborSupplyBoundsRef = useRef(new THREE.Box3());
   const selectedSupplyTweenRef = useRef<gsap.core.Tween | null>(null);
   const selectedSupplyTargetIdRef = useRef<SupplyTargetId | null>(null);
 
@@ -448,50 +461,19 @@ export function AssetModel({
   }, [exportApiRef, exportGlb]);
 
   const getSupplyTargets = useCallback((): SupplyHoverTarget[] => [
-    { id: 'crayons', object: crayonsRef.current, restingY: POS.crayons[1] + 0.03, restingZ: POS.crayons[2] + 0.035 },
-    { id: 'oilPastels', object: oilPastelsRef.current, restingY: POS.oilPastels[1] + 0.026, restingZ: POS.oilPastels[2] + 0.03 },
-    { id: 'markers', object: markersRef.current, restingY: POS.markers[1] + 0.036, restingZ: POS.markers[2] + 0.04 },
-    { id: 'glue', object: glueRef.current, restingY: POS.glue[1] + 0.025, restingZ: POS.glue[2] + 0.024 },
-    { id: 'eraser', object: eraserRef.current, restingY: POS.eraser[1] + 0.031, restingZ: POS.eraser[2] + 0.028 },
-    { id: 'paperClips', object: paperClipsRef.current, restingY: POS.paperClips[1] + 0.037, restingZ: POS.paperClips[2] + 0.032 },
-    { id: 'watercolor', object: waterRef.current, restingY: lidRelPos.waterColor[1] + 0.014, restingZ: lidRelPos.waterColor[2] + 0.018 },
-    { id: 'plasticGlass', object: plasticGlassRef.current, restingY: lidRelPos.plasticGlass[1] + 0.0165, restingZ: lidRelPos.plasticGlass[2] + 0.02 },
-    { id: 'paintBrush', object: paintBrushRef.current, restingY: lidRelPos.paintBrush[1] + 0.019, restingZ: lidRelPos.paintBrush[2] + 0.022 },
-    { id: 'coloredPencils', object: coloredPencilsRef.current, restingY: lidRelPos.coloredPencils[1] + 0.0215, restingZ: lidRelPos.coloredPencils[2] + 0.024 },
-    { id: 'sharpener', object: sharpenerRef.current, restingY: lidRelPos.sharpener[1] + 0.024, restingZ: lidRelPos.sharpener[2] + 0.026 },
-    { id: 'ruler', object: rulerRef.current, restingY: lidRelPos.ruler[1] + 0.0265, restingZ: lidRelPos.ruler[2] + 0.028 },
+    { id: 'crayons', object: crayonsRef.current, restingX: POS.crayons[0], restingY: POS.crayons[1] + 0.03, restingZ: POS.crayons[2] + 0.035 },
+    { id: 'oilPastels', object: oilPastelsRef.current, restingX: POS.oilPastels[0], restingY: POS.oilPastels[1] + 0.026, restingZ: POS.oilPastels[2] + 0.03 },
+    { id: 'markers', object: markersRef.current, restingX: POS.markers[0], restingY: POS.markers[1] + 0.036, restingZ: POS.markers[2] + 0.04 },
+    { id: 'glue', object: glueRef.current, restingX: POS.glue[0], restingY: POS.glue[1] + 0.025, restingZ: POS.glue[2] + 0.024 },
+    { id: 'eraser', object: eraserRef.current, restingX: POS.eraser[0], restingY: POS.eraser[1] + 0.031, restingZ: POS.eraser[2] + 0.028 },
+    { id: 'paperClips', object: paperClipsRef.current, restingX: POS.paperClips[0], restingY: POS.paperClips[1] + 0.037, restingZ: POS.paperClips[2] + 0.032 },
+    { id: 'watercolor', object: waterRef.current, restingX: lidRelPos.waterColor[0], restingY: lidRelPos.waterColor[1] + 0.014, restingZ: lidRelPos.waterColor[2] + 0.018 },
+    { id: 'plasticGlass', object: plasticGlassRef.current, restingX: lidRelPos.plasticGlass[0], restingY: lidRelPos.plasticGlass[1] + 0.0165, restingZ: lidRelPos.plasticGlass[2] + 0.02 },
+    { id: 'paintBrush', object: paintBrushRef.current, restingX: lidRelPos.paintBrush[0], restingY: lidRelPos.paintBrush[1] + 0.019, restingZ: lidRelPos.paintBrush[2] + 0.022 },
+    { id: 'coloredPencils', object: coloredPencilsRef.current, restingX: lidRelPos.coloredPencils[0], restingY: lidRelPos.coloredPencils[1] + 0.0215, restingZ: lidRelPos.coloredPencils[2] + 0.024 },
+    { id: 'sharpener', object: sharpenerRef.current, restingX: lidRelPos.sharpener[0], restingY: lidRelPos.sharpener[1] + 0.024, restingZ: lidRelPos.sharpener[2] + 0.026 },
+    { id: 'ruler', object: rulerRef.current, restingX: lidRelPos.ruler[0], restingY: lidRelPos.ruler[1] + 0.0265, restingZ: lidRelPos.ruler[2] + 0.028 },
   ], [lidRelPos]);
-
-  const resolveCollisionFreeZ = useCallback((
-    selectedTarget: SupplyHoverTarget,
-    supplyTargets: SupplyHoverTarget[],
-    initialZ: number,
-  ) => {
-    selectedTarget.object.position.z = initialZ;
-    groupRef.current.updateMatrixWorld(true);
-
-    for (let step = 0; step < SUPPLY_COLLISION_MAX_STEPS; step += 1) {
-      const selectedBounds = selectedSupplyBoundsRef.current
-        .setFromObject(selectedTarget.object)
-        .expandByScalar(SUPPLY_COLLISION_CLEARANCE);
-      const hasCollision = supplyTargets.some((target) => {
-        if (target.id === selectedTarget.id) return false;
-
-        const neighborBounds = neighborSupplyBoundsRef.current
-          .setFromObject(target.object)
-          .expandByScalar(SUPPLY_COLLISION_CLEARANCE);
-
-        return selectedBounds.intersectsBox(neighborBounds);
-      });
-
-      if (!hasCollision) break;
-
-      selectedTarget.object.position.z += SUPPLY_COLLISION_FORWARD_STEP;
-      groupRef.current.updateMatrixWorld(true);
-    }
-
-    return selectedTarget.object.position.z;
-  }, []);
 
   const restoreSupplyTargets = useCallback((
     timeline: gsap.core.Timeline,
@@ -502,6 +484,7 @@ export function AssetModel({
     timeline.to(
       supplyTargets.map((target) => target.object.position),
       {
+        x: (index) => supplyTargets[index]?.restingX ?? 0,
         y: (index) => supplyTargets[index]?.restingY ?? 0,
         z: (index) => supplyTargets[index]?.restingZ ?? 0,
         duration: 0.32,
@@ -771,19 +754,30 @@ export function AssetModel({
     const selectedTarget = supplyTargets.find((target) => target.id === selectedSupplyTargetId);
     const currentPositions = supplyTargets.map((target) => target.object.position.clone());
 
-    supplyTargets.forEach((target) => {
-      target.object.position.y = target.restingY;
-      target.object.position.z = target.restingZ;
-    });
+    let selectedPose: { x: number; y: number; z: number } | null = null;
 
-    const selectedY = selectedTarget ? selectedTarget.restingY + SELECTED_SUPPLY_LIFT : null;
-    const selectedZ = selectedTarget
-      ? resolveCollisionFreeZ(
-        selectedTarget,
-        supplyTargets,
-        selectedTarget.restingZ + SELECTED_SUPPLY_FORWARD_OFFSET,
-      )
-      : null;
+    if (selectedTarget) {
+      const neighborIds = new Set(SUPPLY_NEIGHBOR_IDS[selectedTarget.id] ?? []);
+      const neighbors = supplyTargets
+        .filter((target) => target.id !== selectedTarget.id && neighborIds.has(target.id))
+        .map((target) => target.object);
+
+      selectedPose = resolveSupplySelectionPose(
+        selectedTarget.object,
+        neighbors,
+        groupRef.current,
+        {
+          x: selectedTarget.restingX,
+          y: selectedTarget.restingY + SELECTED_SUPPLY_LIFT,
+          z: selectedTarget.restingZ + SELECTED_SUPPLY_FORWARD_OFFSET,
+        },
+        {
+          clearance: SUPPLY_COLLISION_CLEARANCE,
+          maxLift: 0.024,
+          maxSlide: 0.055,
+        },
+      );
+    }
 
     supplyTargets.forEach((target, index) => {
       const currentPosition = currentPositions[index];
@@ -794,20 +788,27 @@ export function AssetModel({
     selectedSupplyTweenRef.current = gsap.to(
       supplyTargets.map((target) => target.object.position),
       {
+        x: (index) => {
+          const target = supplyTargets[index];
+          if (target?.id === selectedSupplyTargetId && selectedPose) return selectedPose.x;
+          return target?.restingX ?? 0;
+        },
         y: (index) => {
           const target = supplyTargets[index];
-          return target?.id === selectedSupplyTargetId && selectedY !== null ? selectedY : target?.restingY ?? 0;
+          if (target?.id === selectedSupplyTargetId && selectedPose) return selectedPose.y;
+          return target?.restingY ?? 0;
         },
         z: (index) => {
           const target = supplyTargets[index];
-          return target?.id === selectedSupplyTargetId && selectedZ !== null ? selectedZ : target?.restingZ ?? 0;
+          if (target?.id === selectedSupplyTargetId && selectedPose) return selectedPose.z;
+          return target?.restingZ ?? 0;
         },
         duration: SUPPLY_SELECT_DURATION,
         ease: 'power3.out',
         overwrite: 'auto',
       },
     );
-  }, [getSupplyTargets, resolveCollisionFreeZ, selectedSupplyTargetId]);
+  }, [getSupplyTargets, selectedSupplyTargetId]);
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
