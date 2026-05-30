@@ -7,7 +7,6 @@ import { useSound } from '../../hooks/useSound';
 import { useVibration } from '../../hooks/useVibration';
 import { exportObjectAsGlb, type ModelExportPose } from '../../utils/export';
 import { resolveSupplySelectionPose } from '../../utils/supplyCollision';
-import type { TransformValues } from '../../types/transformEditor';
 import type { ViewerState } from './SceneCanvas';
 import { DEFAULT_LID_TUNING } from './lidTuning';
 
@@ -64,15 +63,12 @@ interface AssetModelProps {
   soundSrc?: string;
   lidTuning?: LidTuning;
   rotationEnabled?: boolean;
-  transformEditMode?: boolean;
-  transformOverrides?: Record<string, TransformValues>;
   exportApiRef?: RefObject<AssetModelHandle | null>;
   onOpen?: () => void;
   onClose?: () => void;
   onSupplyTargetClear?: () => void;
   onSupplyTarget?: (target: SupplyTarget) => void;
   onStateChange?: (state: ViewerState) => void;
-  onTransformSelect?: (id: string, label: string, object: THREE.Object3D) => void;
 }
 
 export type AssetModelHandle = {
@@ -118,22 +114,8 @@ type MeshSpec = {
   position: [number, number, number];
   rotation?: [number, number, number];
   scale?: [number, number, number];
-  transformOverride?: TransformValues;
   onClick?: (event: ThreeEvent<MouseEvent>) => void;
 };
-
-const mergeTransform = (
-  defaults: {
-    position: [number, number, number];
-    rotation?: [number, number, number];
-    scale?: [number, number, number];
-  },
-  override?: TransformValues,
-) => ({
-  position: override?.position ?? defaults.position,
-  rotation: override?.rotation ?? defaults.rotation ?? [0, 0, 0] as [number, number, number],
-  scale: override?.scale ?? defaults.scale ?? [1, 1, 1] as [number, number, number],
-});
 
 type SupplyHoverTarget = {
   id: SupplyTargetId;
@@ -262,32 +244,19 @@ const restoreObject = (object: THREE.Object3D, snapshot: ObjectSnapshot) => {
 };
 
 const ModelMesh = forwardRef<THREE.Mesh, MeshSpec>(function ModelMesh(
-  {
-    mesh,
-    material,
-    position,
-    rotation,
-    scale,
-    transformOverride,
-    onClick,
-  },
+  { mesh, material, position, rotation, scale, onClick },
   ref,
 ) {
   if (!mesh) return null;
-
-  const resolved = mergeTransform(
-    { position, rotation, scale: scale ?? [1, 1, 1] },
-    transformOverride,
-  );
 
   return (
     <mesh
       ref={ref}
       geometry={mesh.geometry}
       material={material}
-      position={resolved.position}
-      rotation={resolved.rotation}
-      scale={resolved.scale}
+      position={position}
+      rotation={rotation}
+      scale={scale}
       onClick={onClick}
       castShadow
       receiveShadow
@@ -300,15 +269,12 @@ export function AssetModel({
   soundSrc,
   lidTuning = DEFAULT_LID_TUNING,
   rotationEnabled = true,
-  transformEditMode = false,
-  transformOverrides,
   exportApiRef,
   onOpen,
   onClose,
   onSupplyTargetClear,
   onSupplyTarget,
   onStateChange,
-  onTransformSelect,
 }: AssetModelProps) {
   const groupRef = useRef<THREE.Group>(null!);
   const lidAssemblyRef = useRef<THREE.Group>(null!);
@@ -826,22 +792,6 @@ export function AssetModel({
     setSelectedSupplyTargetId(id);
   }, [handleToggle, onSupplyTarget, onSupplyTargetClear]);
 
-  const handleEditableSelect = useCallback((
-    event: ThreeEvent<MouseEvent>,
-    id: string,
-    label: string,
-    onSelect?: (event: ThreeEvent<MouseEvent>) => void,
-  ) => {
-    event.stopPropagation();
-
-    if (transformEditMode && stateRef.current === 'closed') {
-      onTransformSelect?.(id, label, event.object);
-      return;
-    }
-
-    onSelect?.(event);
-  }, [onTransformSelect, transformEditMode]);
-
   useEffect(() => {
     if (stateRef.current !== 'open') return;
 
@@ -913,7 +863,7 @@ export function AssetModel({
   useFrame((state, delta) => {
     if (!groupRef.current) return;
 
-    if (idleActive.current && rotationEnabled && !transformEditMode) {
+    if (idleActive.current && rotationEnabled) {
       const speedMul = isHovered.current ? 0.15 : 1;
       groupRef.current.rotation.y += delta * 0.16 * speedMul;
       groupRef.current.rotation.x =
@@ -942,57 +892,26 @@ export function AssetModel({
 
   const isMobile = size.width < 600;
   const baseScale = isMobile ? 3.1 : 4.25;
-  const rootTransform = mergeTransform(
-    {
-      position: [0, 0, 0],
-      rotation: [CLOSED_ROOT_ROTATION.x, CLOSED_ROOT_ROTATION.y, CLOSED_ROOT_ROTATION.z],
-      scale: [baseScale, baseScale, baseScale],
-    },
-    transformOverrides?.rootGroup,
-  );
-  const lidAssemblyTransform = mergeTransform(
-    {
-      position: lidTuning.closedPosition,
-      rotation: [lidTuning.closedRotation, 0, 0],
-      scale: [1, 1, 1],
-    },
-    transformOverrides?.lidAssembly,
-  );
-  const getOverride = (id: string) => transformOverrides?.[id];
 
   return (
     <group
       ref={groupRef}
       onClick={(event) => {
         event.stopPropagation();
-        if (transformEditMode && stateRef.current === 'closed') {
-          onTransformSelect?.('rootGroup', 'Root group', groupRef.current);
-          return;
-        }
         handleToggle();
       }}
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}
       dispose={null}
-      position={rootTransform.position}
-      rotation={rootTransform.rotation}
-      scale={rootTransform.scale}
+      rotation={[CLOSED_ROOT_ROTATION.x, CLOSED_ROOT_ROTATION.y, CLOSED_ROOT_ROTATION.z]}
+      scale={[baseScale, baseScale, baseScale]}
     >
-      <ModelMesh
-        mesh={nodes.Base}
-        material={materials.Base_Lid}
-        position={POS.base}
-        transformOverride={getOverride('base')}
-        onClick={(event) => handleEditableSelect(event, 'base', 'Base')}
-      />
+      <ModelMesh mesh={nodes.Base} material={materials.Base_Lid} position={POS.base} />
       <ModelMesh
         mesh={nodes.tray_two}
         material={materials.tray}
         position={POS.trayTwo}
-        transformOverride={getOverride('trayTwo')}
-        onClick={(event) => handleEditableSelect(event, 'trayTwo', 'Tray', (clickEvent) => {
-          handleSupplyTarget(clickEvent, 'tray', 'Tray');
-        })}
+        onClick={(event) => handleSupplyTarget(event, 'tray', 'Tray')}
       />
       <ModelMesh
         mesh={nodes.Botton_hinge_Left}
@@ -1000,8 +919,6 @@ export function AssetModel({
         position={CLOSED_BOTTOM_HINGE_LEFT.position}
         rotation={CLOSED_BOTTOM_HINGE_LEFT.rotation}
         scale={CLOSED_BOTTOM_HINGE_LEFT.scale}
-        transformOverride={getOverride('bottomHingeLeft')}
-        onClick={(event) => handleEditableSelect(event, 'bottomHingeLeft', 'Bottom hinge left')}
       />
       <ModelMesh
         mesh={nodes.Botton_hinge_Right}
@@ -1009,8 +926,6 @@ export function AssetModel({
         position={CLOSED_BOTTOM_HINGE_RIGHT.position}
         rotation={CLOSED_BOTTOM_HINGE_RIGHT.rotation}
         scale={CLOSED_BOTTOM_HINGE_RIGHT.scale}
-        transformOverride={getOverride('bottomHingeRight')}
-        onClick={(event) => handleEditableSelect(event, 'bottomHingeRight', 'Bottom hinge right')}
       />
 
       <ModelMesh
@@ -1018,136 +933,64 @@ export function AssetModel({
         mesh={nodes.CRAYONS}
         material={materials.CRAYON_OIL}
         position={POS.crayons}
-        transformOverride={getOverride('crayons')}
-        onClick={(event) => handleEditableSelect(event, 'crayons', 'Crayons', (clickEvent) => {
-          handleSupplyTarget(clickEvent, 'crayons', 'Crayons');
-        })}
+        onClick={(event) => handleSupplyTarget(event, 'crayons', 'Crayons')}
       />
       <ModelMesh
         ref={markersRef}
         mesh={nodes.MARKERS}
         material={materials.MARKERS}
         position={POS.markers}
-        transformOverride={getOverride('markers')}
-        onClick={(event) => handleEditableSelect(event, 'markers', 'Markers', (clickEvent) => {
-          handleSupplyTarget(clickEvent, 'markers', 'Markers');
-        })}
+        onClick={(event) => handleSupplyTarget(event, 'markers', 'Markers')}
       />
       <ModelMesh
         ref={glueRef}
         mesh={nodes.GlueStick}
         material={materials.GlueStick}
         position={POS.glue}
-        transformOverride={getOverride('glue')}
-        onClick={(event) => handleEditableSelect(event, 'glue', 'Glue stick', (clickEvent) => {
-          handleSupplyTarget(clickEvent, 'glue', 'Glue stick');
-        })}
+        onClick={(event) => handleSupplyTarget(event, 'glue', 'Glue stick')}
       />
       <ModelMesh
         ref={oilPastelsRef}
         mesh={nodes.oil_pastels}
         material={materials.CRAYON_OIL}
         position={POS.oilPastels}
-        transformOverride={getOverride('oilPastels')}
-        onClick={(event) => handleEditableSelect(event, 'oilPastels', 'Oil pastels', (clickEvent) => {
-          handleSupplyTarget(clickEvent, 'oilPastels', 'Oil pastels');
-        })}
+        onClick={(event) => handleSupplyTarget(event, 'oilPastels', 'Oil pastels')}
       />
       <ModelMesh
         ref={eraserRef}
         mesh={nodes.Eraser}
         material={materials.TopTrayItems}
         position={POS.eraser}
-        transformOverride={getOverride('eraser')}
-        onClick={(event) => handleEditableSelect(event, 'eraser', 'Eraser', (clickEvent) => {
-          handleSupplyTarget(clickEvent, 'eraser', 'Eraser');
-        })}
+        onClick={(event) => handleSupplyTarget(event, 'eraser', 'Eraser')}
       />
       <ModelMesh
         ref={paperClipsRef}
         mesh={nodes.Paper_clips}
         material={materials.TopTrayItems}
         position={POS.paperClips}
-        transformOverride={getOverride('paperClips')}
-        onClick={(event) => handleEditableSelect(event, 'paperClips', 'Paper clips', (clickEvent) => {
-          handleSupplyTarget(clickEvent, 'paperClips', 'Paper clips');
-        })}
+        onClick={(event) => handleSupplyTarget(event, 'paperClips', 'Paper clips')}
       />
 
-      <ModelMesh
-        ref={latchLeftRef}
-        mesh={nodes.Latch_Left}
-        material={materials.Hinge_Latch}
-        position={POS.latchLeft}
-        transformOverride={getOverride('latchLeft')}
-        onClick={(event) => handleEditableSelect(event, 'latchLeft', 'Latch left')}
-      />
-      <ModelMesh
-        ref={latchRightRef}
-        mesh={nodes.Latch_Right}
-        material={materials.Hinge_Latch}
-        position={POS.latchRight}
-        transformOverride={getOverride('latchRight')}
-        onClick={(event) => handleEditableSelect(event, 'latchRight', 'Latch right')}
-      />
-      <ModelMesh
-        mesh={nodes['Latch_Left.001']}
-        material={materials.Hinge_Latch}
-        position={POS.latchLeftLock}
-        transformOverride={getOverride('latchLeftLock')}
-        onClick={(event) => handleEditableSelect(event, 'latchLeftLock', 'Latch left lock')}
-      />
-      <ModelMesh
-        mesh={nodes['Latch_Right.001']}
-        material={materials.Hinge_Latch}
-        position={POS.latchRightLock}
-        transformOverride={getOverride('latchRightLock')}
-        onClick={(event) => handleEditableSelect(event, 'latchRightLock', 'Latch right lock')}
-      />
+      <ModelMesh ref={latchLeftRef} mesh={nodes.Latch_Left} material={materials.Hinge_Latch} position={POS.latchLeft} />
+      <ModelMesh ref={latchRightRef} mesh={nodes.Latch_Right} material={materials.Hinge_Latch} position={POS.latchRight} />
+      <ModelMesh mesh={nodes['Latch_Left.001']} material={materials.Hinge_Latch} position={POS.latchLeftLock} />
+      <ModelMesh mesh={nodes['Latch_Right.001']} material={materials.Hinge_Latch} position={POS.latchRightLock} />
 
       <group
         ref={lidAssemblyRef}
-        position={lidAssemblyTransform.position}
-        rotation={lidAssemblyTransform.rotation}
-        scale={lidAssemblyTransform.scale}
-        onClick={(event) => handleEditableSelect(event, 'lidAssembly', 'Lid assembly')}
+        position={lidTuning.closedPosition}
+        rotation={[lidTuning.closedRotation, 0, 0]}
       >
-        <ModelMesh
-          mesh={nodes.Lid}
-          material={materials.Base_Lid}
-          position={lidRelPos.lid}
-          transformOverride={getOverride('lid')}
-          onClick={(event) => handleEditableSelect(event, 'lid', 'Lid')}
-        />
-        <ModelMesh
-          mesh={nodes.tray_one}
-          material={materials.tray}
-          position={lidRelPos.trayOne}
-          transformOverride={getOverride('trayOne')}
-          onClick={(event) => handleEditableSelect(event, 'trayOne', 'Tray one')}
-        />
-        <ModelMesh
-          mesh={nodes.Hinge_left}
-          material={materials.Hinge_Latch}
-          position={lidRelPos.hingeLeft}
-          transformOverride={getOverride('hingeLeft')}
-          onClick={(event) => handleEditableSelect(event, 'hingeLeft', 'Hinge left')}
-        />
-        <ModelMesh
-          mesh={nodes.Hinge_Right}
-          material={materials.Hinge_Latch}
-          position={lidRelPos.hingeRight}
-          transformOverride={getOverride('hingeRight')}
-          onClick={(event) => handleEditableSelect(event, 'hingeRight', 'Hinge right')}
-        />
+        <ModelMesh mesh={nodes.Lid} material={materials.Base_Lid} position={lidRelPos.lid} />
+        <ModelMesh mesh={nodes.tray_one} material={materials.tray} position={lidRelPos.trayOne} />
+        <ModelMesh mesh={nodes.Hinge_left} material={materials.Hinge_Latch} position={lidRelPos.hingeLeft} />
+        <ModelMesh mesh={nodes.Hinge_Right} material={materials.Hinge_Latch} position={lidRelPos.hingeRight} />
         <ModelMesh
           mesh={nodes.Hinge_Lock_left}
           material={materials.Hinge_Latch}
           position={CLOSED_HINGE_LOCK_LEFT.position}
           rotation={CLOSED_HINGE_LOCK_LEFT.rotation}
           scale={CLOSED_HINGE_LOCK_LEFT.scale}
-          transformOverride={getOverride('hingeLockLeft')}
-          onClick={(event) => handleEditableSelect(event, 'hingeLockLeft', 'Hinge lock left')}
         />
         <ModelMesh
           mesh={nodes.Hinge_Lock_right}
@@ -1155,103 +998,53 @@ export function AssetModel({
           position={CLOSED_HINGE_LOCK_RIGHT.position}
           rotation={CLOSED_HINGE_LOCK_RIGHT.rotation}
           scale={CLOSED_HINGE_LOCK_RIGHT.scale}
-          transformOverride={getOverride('hingeLockRight')}
-          onClick={(event) => handleEditableSelect(event, 'hingeLockRight', 'Hinge lock right')}
         />
-        <ModelMesh
-          mesh={nodes.Handle_connection_left}
-          material={materials.Hinge_Latch}
-          position={lidRelPos.handleConnectionLeft}
-          transformOverride={getOverride('handleConnectionLeft')}
-          onClick={(event) => handleEditableSelect(event, 'handleConnectionLeft', 'Handle connection left')}
-        />
-        <ModelMesh
-          mesh={nodes.Handle_connection_Right}
-          material={materials.Hinge_Latch}
-          position={lidRelPos.handleConnectionRight}
-          transformOverride={getOverride('handleConnectionRight')}
-          onClick={(event) => handleEditableSelect(event, 'handleConnectionRight', 'Handle connection right')}
-        />
-        <ModelMesh
-          mesh={nodes.Handle_Hinge_left}
-          material={materials.Hinge_Latch}
-          position={lidRelPos.handleHingeLeft}
-          transformOverride={getOverride('handleHingeLeft')}
-          onClick={(event) => handleEditableSelect(event, 'handleHingeLeft', 'Handle hinge left')}
-        />
-        <ModelMesh
-          mesh={nodes.Handle_Hinge_right}
-          material={materials.Hinge_Latch}
-          position={lidRelPos.handleHingeRight}
-          transformOverride={getOverride('handleHingeRight')}
-          onClick={(event) => handleEditableSelect(event, 'handleHingeRight', 'Handle hinge right')}
-        />
-        <ModelMesh
-          mesh={nodes.Handle_Grip}
-          material={materials.Base_Lid}
-          position={lidRelPos.handleGrip}
-          transformOverride={getOverride('handleGrip')}
-          onClick={(event) => handleEditableSelect(event, 'handleGrip', 'Handle grip')}
-        />
+        <ModelMesh mesh={nodes.Handle_connection_left} material={materials.Hinge_Latch} position={lidRelPos.handleConnectionLeft} />
+        <ModelMesh mesh={nodes.Handle_connection_Right} material={materials.Hinge_Latch} position={lidRelPos.handleConnectionRight} />
+        <ModelMesh mesh={nodes.Handle_Hinge_left} material={materials.Hinge_Latch} position={lidRelPos.handleHingeLeft} />
+        <ModelMesh mesh={nodes.Handle_Hinge_right} material={materials.Hinge_Latch} position={lidRelPos.handleHingeRight} />
+        <ModelMesh mesh={nodes.Handle_Grip} material={materials.Base_Lid} position={lidRelPos.handleGrip} />
         <ModelMesh
           ref={waterRef}
           mesh={nodes.WaterColor}
           material={materials.TopTrayItems}
           position={lidRelPos.waterColor}
-          transformOverride={getOverride('watercolor')}
-          onClick={(event) => handleEditableSelect(event, 'watercolor', 'Watercolor', (clickEvent) => {
-            handleSupplyTarget(clickEvent, 'watercolor', 'Watercolor');
-          })}
+          onClick={(event) => handleSupplyTarget(event, 'watercolor', 'Watercolor')}
         />
         <ModelMesh
           ref={plasticGlassRef}
           mesh={nodes.PlasticGlass}
           material={materials.PlasticGlass}
           position={lidRelPos.plasticGlass}
-          transformOverride={getOverride('plasticGlass')}
-          onClick={(event) => handleEditableSelect(event, 'plasticGlass', 'Plastic glass', (clickEvent) => {
-            handleSupplyTarget(clickEvent, 'plasticGlass', 'Plastic glass');
-          })}
+          onClick={(event) => handleSupplyTarget(event, 'plasticGlass', 'Plastic glass')}
         />
         <ModelMesh
           ref={paintBrushRef}
           mesh={nodes.PaintBrush}
           material={materials.TopTrayItems}
           position={lidRelPos.paintBrush}
-          transformOverride={getOverride('paintBrush')}
-          onClick={(event) => handleEditableSelect(event, 'paintBrush', 'Paint brush', (clickEvent) => {
-            handleSupplyTarget(clickEvent, 'paintBrush', 'Paint brush');
-          })}
+          onClick={(event) => handleSupplyTarget(event, 'paintBrush', 'Paint brush')}
         />
         <ModelMesh
           ref={coloredPencilsRef}
           mesh={nodes.colored_pencils}
           material={materials.TopTrayItems}
           position={lidRelPos.coloredPencils}
-          transformOverride={getOverride('coloredPencils')}
-          onClick={(event) => handleEditableSelect(event, 'coloredPencils', 'Colored pencils', (clickEvent) => {
-            handleSupplyTarget(clickEvent, 'coloredPencils', 'Colored pencils');
-          })}
+          onClick={(event) => handleSupplyTarget(event, 'coloredPencils', 'Colored pencils')}
         />
         <ModelMesh
           ref={sharpenerRef}
           mesh={nodes.Sharpener}
           material={materials.TopTrayItems}
           position={lidRelPos.sharpener}
-          transformOverride={getOverride('sharpener')}
-          onClick={(event) => handleEditableSelect(event, 'sharpener', 'Sharpener', (clickEvent) => {
-            handleSupplyTarget(clickEvent, 'sharpener', 'Sharpener');
-          })}
+          onClick={(event) => handleSupplyTarget(event, 'sharpener', 'Sharpener')}
         />
         <ModelMesh
           ref={rulerRef}
           mesh={nodes.Ruler}
           material={materials.TopTrayItems}
           position={lidRelPos.ruler}
-          transformOverride={getOverride('ruler')}
-          onClick={(event) => handleEditableSelect(event, 'ruler', 'Ruler', (clickEvent) => {
-            handleSupplyTarget(clickEvent, 'ruler', 'Ruler');
-          })}
+          onClick={(event) => handleSupplyTarget(event, 'ruler', 'Ruler')}
         />
       </group>
     </group>

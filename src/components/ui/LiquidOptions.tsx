@@ -10,18 +10,15 @@ interface LiquidOptionsProps {
   background: BackgroundPresetId;
   canExportModel: boolean;
   canRecord: boolean;
-  canUseTransformEditor: boolean;
   isExportingModel: boolean;
   isRecording: boolean;
   isRotationEnabled: boolean;
-  isTransformEditorEnabled: boolean;
   preferredVideoFormat: VideoExportFormat;
   onBackgroundChange: (id: BackgroundPresetId) => void;
   onExportImage: (format: ImageExportFormat) => void;
   onExportModel: (pose: ModelExportPose) => void;
   onToggleRecording: () => void;
   onToggleRotation: () => void;
-  onToggleTransformEditor: () => void;
 }
 
 const IMAGE_EXPORTS: Array<{ format: ImageExportFormat; label: string }> = [
@@ -34,18 +31,15 @@ export function LiquidOptions({
   background,
   canExportModel,
   canRecord,
-  canUseTransformEditor,
   isExportingModel,
   isRecording,
   isRotationEnabled,
-  isTransformEditorEnabled,
   preferredVideoFormat,
   onBackgroundChange,
   onExportImage,
   onExportModel,
   onToggleRecording,
   onToggleRotation,
-  onToggleTransformEditor,
 }: LiquidOptionsProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -119,20 +113,6 @@ export function LiquidOptions({
               className={`liquid-options-toggle${isRotationEnabled ? ' is-on' : ''}`}
               aria-pressed={isRotationEnabled}
               onClick={onToggleRotation}
-            >
-              <span className="liquid-options-toggle-knob" />
-            </button>
-          </div>
-
-          <div className="liquid-options-row">
-            <span className="liquid-options-label">Transform editor</span>
-            <button
-              type="button"
-              role="menuitem"
-              className={`liquid-options-toggle${isTransformEditorEnabled ? ' is-on' : ''}`}
-              aria-pressed={isTransformEditorEnabled}
-              disabled={!canUseTransformEditor}
-              onClick={onToggleTransformEditor}
             >
               <span className="liquid-options-toggle-knob" />
             </button>
