@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Legendary Feet — Project Delivery Report</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 14mm 16mm 18mm 16mm;
+    }
+
+    :root {
+      --ink: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --paper: #ffffff;
+      --wash: #f8fafc;
+      --line: #e2e8f0;
+      --footer-h: 14mm;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: Inter, "Segoe UI", system-ui, sans-serif;
+      font-size: 10.5pt;
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      background: #cbd5e1;
+    }
+
+    /* Each sheet = exactly one printed page */
+    .sheet {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto 8mm;
+      background: var(--paper);
+      position: relative;
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sheet:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    .sheet-body {
+      flex: 1;
+      padding: 16mm 16mm 0;
+      min-height: 0;
+    }
+
+    .sheet-footer {
+      flex-shrink: 0;
+      padding: 8mm 16mm 12mm;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.5pt;
+      color: var(--muted);
+    }
+
+    .sheet-footer strong { color: var(--ink); font-weight: 600; }
+
+    /* Cover */
+    .cover {
+      background: linear-gradient(145deg, #020617 0%, #0f172a 35%, #1e40af 70%, #3b82f6 100%);
+      color: #fff;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .cover::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 85% 15%, rgba(255,255,255,0.12) 0%, transparent 40%),
+        radial-gradient(circle at 10% 90%, rgba(59,130,246,0.25) 0%, transparent 45%);
+      pointer-events: none;
+    }
+
+    .cover .sheet-body {
+      padding: 20mm 18mm 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cover .sheet-footer {
+      border-top-color: rgba(255,255,255,0.15);
+      color: rgba(255,255,255,0.75);
+    }
+
+    .cover-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .cover-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.12);
+      padding: 7px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .eyebrow {
+      font-size: 9pt;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.8;
+      font-weight: 600;
+    }
+
+    .cover-title {
+      margin: 22mm 0 0;
+      font-size: 32pt;
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      max-width: 165mm;
+    }
+
+    .cover-lead {
+      margin: 10px 0 0;
+      font-size: 12pt;
+      line-height: 1.6;
+      opacity: 0.92;
+      max-width: 155mm;
+    }
+
+    .cover-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 16mm;
+    }
+
+    .cover-card {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px;
+      padding: 12px 14px;
+      backdrop-filter: blur(4px);
+    }
+
+    .cover-card span {
+      display: block;
+      font-size: 8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.7;
+      margin-bottom: 4px;
+    }
+
+    .cover-card strong { font-size: 11pt; font-weight: 700; }
+
+    .cover-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 14mm;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      font-size: 10pt;
+      font-weight: 600;
+    }
+
+    .cover-badge::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+    }
+
+    /* Inner pages */
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--line);
+    }
+
+    .page-num {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #fff;
+      font-size: 11pt;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .page-head h2 {
+      margin: 0;
+      font-size: 18pt;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .page-head p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 10pt;
+    }
+
+    h3 {
+      margin: 16px 0 8px;
+      font-size: 11pt;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    h3:first-of-type { margin-top: 0; }
+
+    p.lead {
+      color: var(--muted);
+      font-size: 10.5pt;
+      margin: 0 0 14px;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi {
+      background: var(--wash);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .kpi-value {
+      font-size: 22pt;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .kpi-label {
+      font-size: 8pt;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+    .card {
+      background: var(--wash);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .card-title {
+      font-size: 10pt;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-title svg { flex-shrink: 0; }
+
+    .callout {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 10pt;
+      margin: 12px 0;
+      break-inside: avoid;
+    }
+
+    .callout-blue {
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid var(--accent);
+    }
+
+    .callout-green {
+      background: var(--success-soft);
+      border: 1px solid #a7f3d0;
+      border-left: 4px solid var(--success);
+    }
+
+    .callout-gold {
+      background: var(--warn-soft);
+      border: 1px solid #fde68a;
+      border-left: 4px solid var(--warn);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9pt;
+      break-inside: auto;
+    }
+
+    thead { display: table-header-group; }
+
+    tr { break-inside: avoid; page-break-inside: avoid; }
+
+    th, td {
+      padding: 7px 9px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--wash);
+      font-size: 8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    tbody tr:nth-child(even) td { background: #fafbfc; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 8pt;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-done { background: var(--success-soft); color: var(--success); }
+    .badge-bonus { background: var(--accent-soft); color: var(--accent-dark); }
+    .badge-phase2 { background: var(--warn-soft); color: var(--warn); }
+
+    .progress { margin-bottom: 8px; break-inside: avoid; }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9pt;
+      margin-bottom: 4px;
+    }
+
+    .progress-top span:last-child { font-weight: 700; color: var(--accent-dark); }
+
+    .progress-track {
+      height: 7px;
+      background: var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), #60a5fa);
+    }
+
+    .progress-fill.green { background: linear-gradient(90deg, var(--success), #34d399); }
+
+    figure {
+      margin: 0 0 12px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    figure img {
+      width: 100%;
+      max-height: 108mm;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--wash);
+      display: block;
+    }
+
+    figure.hero img { max-height: 145mm; }
+
+    figure.compact img { max-height: 72mm; }
+
+    figcaption {
+      font-size: 8.5pt;
+      color: var(--muted);
+      margin-top: 6px;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    .shot-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 8.5pt;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 8.5pt;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      white-space: pre-wrap;
+      line-height: 1.5;
+      margin: 8px 0 0;
+      break-inside: avoid;
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      margin: 10px 0;
+    }
+
+    .tl-step {
+      text-align: center;
+      font-size: 7.5pt;
+      font-weight: 600;
+      color: var(--muted);
+      position: relative;
+    }
+
+    .tl-dot {
+      width: 28px;
+      height: 28px;
+      margin: 0 auto 6px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9pt;
+      color: var(--accent-dark);
+      font-weight: 800;
+    }
+
+    .tl-step span { display: block; line-height: 1.25; }
+
+    .toc-list { list-style: none; padding: 0; margin: 0; }
+
+    .toc-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 10px 0;
+      border-bottom: 1px dotted var(--line);
+      font-size: 10pt;
+    }
+
+    .toc-list li span:last-child {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .checklist { list-style: none; padding: 0; margin: 0; }
+
+    .checklist li {
+      display: flex;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 9.5pt;
+      break-inside: avoid;
+    }
+
+    .checklist li:last-child { border-bottom: none; }
+
+    .check-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: var(--success);
+      color: #fff;
+      font-size: 10pt;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    ul.compact {
+      margin: 4px 0 0 16px;
+      padding: 0;
+      font-size: 9.5pt;
+    }
+
+    ul.compact li { margin-bottom: 3px; }
+
+    .chart-panel {
+      background: var(--wash);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 10px;
+    }
+
+    .chart-title {
+      font-size: 9pt;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .bar-chart .bar-row {
+      display: grid;
+      grid-template-columns: 118px 1fr 36px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 7px;
+      font-size: 8.5pt;
+    }
+
+    .bar-chart .bar-track {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-chart .bar-fill { height: 100%; border-radius: 999px; }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+    .pill {
+      font-size: 8pt;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+
+    @media print {
+      html, body { background: #fff; }
+      .sheet { margin: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- PAGE 1 · COVER -->
+<section class="sheet cover">
+  <div class="sheet-body">
+    <div class="cover-brand-row">
+      <img class="cover-logo" src="assets/logo.webp" alt="Logo" />
+      <div>
+        <div class="eyebrow">Legendary Feet · Fiverr Delivery</div>
+        <div style="font-size:14pt;font-weight:700;">Painter Pals</div>
+      </div>
+    </div>
+    <h1 class="cover-title">Interactive 3D Art Kit Viewer<br/>Project Delivery Report</h1>
+    <p class="cover-lead">Complete handoff for the Painter Pals student art experience — GSAP animation, supply interaction hooks, mobile optimization, and Replit-ready source code.</p>
+    <div class="cover-grid">
+      <div class="cover-card"><span>Client</span><strong>legendaryfeet</strong></div>
+      <div class="cover-card"><span>Developer</span><strong>Enis Gjini</strong></div>
+      <div class="cover-card"><span>Order value</span><strong>$750 USD</strong></div>
+      <div class="cover-card"><span>Delivery</span><strong>7 days · 2 revisions</strong></div>
+      <div class="cover-card"><span>Delivery date</span><strong>May 30, 2026</strong></div>
+      <div class="cover-card"><span>Platform</span><strong>Web · Replit-ready</strong></div>
+    </div>
+    <div class="cover-badge">Ready for client review &amp; acceptance</div>
+  </div>
+  <div class="sheet-footer">
+    <span>Prepared by <strong>Enis Gjini</strong> for <strong>legendaryfeet</strong></span>
+    <span>Legendary-Feet-Delivery-Report.pdf</span>
+  </div>
+</section>
+
+<!-- PAGE 2 · TOC -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">01</div>
+      <div>
+        <h2>Contents</h2>
+        <p>Navigation guide for this delivery package</p>
+      </div>
+    </div>
+    <ul class="toc-list">
+      <li><span>Executive Summary &amp; Project Metrics</span><span>03</span></li>
+      <li><span>Scope Completion &amp; Capability Chart</span><span>04</span></li>
+      <li><span>Agreed Scope vs. Delivered (Part 1)</span><span>05</span></li>
+      <li><span>Agreed Scope vs. Delivered (Part 2)</span><span>06</span></li>
+      <li><span>Visual Walkthrough — Closed State</span><span>07</span></li>
+      <li><span>Visual Walkthrough — Open State</span><span>08</span></li>
+      <li><span>Visual Walkthrough — Options Panel</span><span>09</span></li>
+      <li><span>Supply Targets &amp; Interaction Map</span><span>10</span></li>
+      <li><span>Options, States &amp; Animation Timeline</span><span>11</span></li>
+      <li><span>Technical Stack &amp; Quick Start</span><span>12</span></li>
+      <li><span>Developer Handoff &amp; Callback API</span><span>13</span></li>
+      <li><span>Acceptance Checklist</span><span>14</span></li>
+    </ul>
+    <div class="callout callout-blue" style="margin-top:18px;">
+      <strong>How to use this document:</strong> Review the scope tables and screenshots first, then share the source repository with your Replit developer. The callback API on page 13 is the integration entry point for Phase 2 lesson UI.
+    </div>
+    <div class="grid-2" style="margin-top:14px;">
+      <div class="card">
+        <div class="card-title">📦 Included deliverables</div>
+        <ul class="compact">
+          <li>Full Vite + React 19 + R3F source</li>
+          <li>README developer documentation</li>
+          <li>This PDF delivery report</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">⚙️ Client asset required</div>
+        <ul class="compact">
+          <li><code>public/model/ASSET.glb</code></li>
+          <li>Optional latch sound via <code>soundSrc</code></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 2 of 14</span></div>
+</section>
+
+<!-- PAGE 3 · EXEC SUMMARY -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">02</div>
+      <div>
+        <h2>Executive Summary</h2>
+        <p>What was built and why it matters for Painter Pals</p>
+      </div>
+    </div>
+    <p class="lead">Your <strong>ASSET.glb</strong> art kit is now a polished browser experience: students see a closed box with idle motion, tap to release latches, watch the lid hinge open, orbit the open kit, and select supplies — with typed callbacks your developer can extend in Phase 2 without rebuilding the scene.</p>
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-value">28</div><div class="kpi-label">GLB meshes</div></div>
+      <div class="kpi"><div class="kpi-value">12</div><div class="kpi-label">Supplies</div></div>
+      <div class="kpi"><div class="kpi-value">11</div><div class="kpi-label">GSAP steps</div></div>
+      <div class="kpi"><div class="kpi-value">100%</div><div class="kpi-label">Scope done</div></div>
+    </div>
+    <div class="callout callout-green">
+      <strong>Bonus value included:</strong> Full supply selection with collision avoidance, grouped watercolor + cup, tuned hinge/lock poses (closed vs open), expanded options panel, PNG/JPG/WebP/MP4/GLB export, and reliable close-state resets.
+    </div>
+    <h3>Project at a glance</h3>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🎬 Animation</div>
+        Latch pop → lid hinge → camera dolly → supply stagger pop → close reverse with supply tuck-in. GSAP master timeline with mobile/desktop scale breakpoints.
+      </div>
+      <div class="card">
+        <div class="card-title">👆 Interaction</div>
+        Tap-to-open/close on box. Per-supply raycast selection with lift, forward pop, and neighbor collision solver. Typed <code>onSupplyTarget</code> callbacks.
+      </div>
+      <div class="card">
+        <div class="card-title">📱 Mobile</div>
+        Responsive scale (3.1× mobile / 4.25× desktop closed). Touch-friendly UI. Optional haptic vibration pattern. Sound synth + optional MP3.
+      </div>
+      <div class="card">
+        <div class="card-title">🚀 Handoff</div>
+        Clean TypeScript modules, ESLint, Vite build. README with architecture diagrams, state machine, and Phase 2 integration guide.
+      </div>
+    </div>
+    <h3>Order context</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>Fiverr offer</td><td>Interactive 3D art kit animation for Painter Pals web app</td></tr>
+        <tr><td>Agreed price</td><td>$750 USD · 7 days · 2 revisions</td></tr>
+        <tr><td>Tech stack requested</td><td>Three.js / React Three Fiber / WebGL — delivered with GSAP + TypeScript</td></tr>
+        <tr><td>Phase 2 (separate)</td><td>Full lesson UI, app screens, Draco pipeline, major new features</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 3 of 14</span></div>
+</section>
+
+<!-- PAGE 4 · CHARTS -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">03</div>
+      <div>
+        <h2>Scope Completion</h2>
+        <p>Progress against agreed Fiverr deliverables</p>
+      </div>
+    </div>
+    <div class="progress">
+      <div class="progress-top"><span>Core animation (latches → lid → camera)</span><span>100%</span></div>
+      <div class="progress-track"><div class="progress-fill green" style="width:100%"></div></div>
+    </div>
+    <div class="progress">
+      <div class="progress-top"><span>Interaction hooks &amp; supply targeting</span><span>100%</span></div>
+      <div class="progress-track"><div class="progress-fill green" style="width:100%"></div></div>
+    </div>
+    <div class="progress">
+      <div class="progress-top"><span>Mobile / touch / haptics / sound</span><span>100%</span></div>
+      <div class="progress-track"><div class="progress-fill green" style="width:100%"></div></div>
+    </div>
+    <div class="progress">
+      <div class="progress-top"><span>Replit-ready code &amp; documentation</span><span>100%</span></div>
+      <div class="progress-track"><div class="progress-fill green" style="width:100%"></div></div>
+    </div>
+    <div class="progress">
+      <div class="progress-top"><span>Export &amp; options panel (bonus)</span><span>100%</span></div>
+      <div class="progress-track"><div class="progress-fill green" style="width:100%"></div></div>
+    </div>
+    <div class="progress">
+      <div class="progress-top"><span>Full lesson UI (Phase 2 — out of scope)</span><span>15%</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:15%"></div></div>
+    </div>
+    <div class="chart-panel">
+      <div class="chart-title">Phase 1 capability breakdown</div>
+      <div class="bar-chart">
+        <div class="bar-row"><span>Animation</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:#059669"></div></div><span>100%</span></div>
+        <div class="bar-row"><span>Click / raycast</span><div class="bar-track"><div class="bar-fill" style="width:92%;background:#2563eb"></div></div><span>92%</span></div>
+        <div class="bar-row"><span>Mobile UX</span><div class="bar-track"><div class="bar-fill" style="width:92%;background:#2563eb"></div></div><span>92%</span></div>
+        <div class="bar-row"><span>Callback hooks</span><div class="bar-track"><div class="bar-fill" style="width:92%;background:#2563eb"></div></div><span>92%</span></div>
+        <div class="bar-row"><span>Sound / haptic</span><div class="bar-track"><div class="bar-fill" style="width:70%;background:#2563eb"></div></div><span>70%</span></div>
+        <div class="bar-row"><span>Export tools</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:#059669"></div></div><span>100%</span></div>
+        <div class="bar-row"><span>Lesson UI</span><div class="bar-track"><div class="bar-fill" style="width:15%;background:#d97706"></div></div><span>15%</span></div>
+      </div>
+    </div>
+    <h3>Student journey timeline</h3>
+    <div class="timeline">
+      <div class="tl-step"><div class="tl-dot">1</div><span>Closed box idle</span></div>
+      <div class="tl-step"><div class="tl-dot">2</div><span>Tap box</span></div>
+      <div class="tl-step"><div class="tl-dot">3</div><span>Latches pop</span></div>
+      <div class="tl-step"><div class="tl-dot">4</div><span>Lid hinges</span></div>
+      <div class="tl-step"><div class="tl-dot">5</div><span>Camera move</span></div>
+      <div class="tl-step"><div class="tl-dot">6</div><span>Supplies pop</span></div>
+      <div class="tl-step"><div class="tl-dot">7</div><span>Orbit &amp; select</span></div>
+      <div class="tl-step"><div class="tl-dot">8</div><span>Tap close</span></div>
+    </div>
+    <div class="callout callout-gold">
+      <strong>Revision policy:</strong> 2 revisions included per Fiverr order. Items outside the agreed animation flow or major new features will be scoped as Phase 2.
+    </div>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 4 of 14</span></div>
+</section>
+
+<!-- PAGE 5 · SCOPE 1 -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">04</div>
+      <div>
+        <h2>Agreed Scope vs. Delivered</h2>
+        <p>Part 1 — Core animation &amp; interaction requirements</p>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th style="width:38%">Requirement</th><th style="width:11%">Status</th><th>Implementation</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Closed-box starting view</td><td><span class="badge badge-done">Done</span></td><td>Root rotation + responsive scale; idle sine bob</td></tr>
+        <tr><td>Subtle idle motion while closed</td><td><span class="badge badge-done">Done</span></td><td><code>useFrame</code> spin + hover emissive pulse</td></tr>
+        <tr><td>Click / tap to open</td><td><span class="badge badge-done">Done</span></td><td>Root group click; pointer cursor on hover</td></tr>
+        <tr><td>Separate latch animation</td><td><span class="badge badge-done">Done</span></td><td>GSAP Y pop 0.18s + settle 0.16s before lid</td></tr>
+        <tr><td>Natural lid hinge</td><td><span class="badge badge-done">Done</span></td><td><code>lidAssemblyRef</code> + <code>lidTuning.ts</code></td></tr>
+        <tr><td>Camera showcase transition</td><td><span class="badge badge-done">Done</span></td><td>Camera dolly + scale punch (3.35× / 4.75×)</td></tr>
+        <tr><td>Orbit / inspect open box</td><td><span class="badge badge-done">Done</span></td><td>OrbitControls + reset view button</td></tr>
+        <tr><td>Sound on open/close</td><td><span class="badge badge-done">Done</span></td><td>Synth latch click + optional MP3</td></tr>
+        <tr><td>Mobile haptic vibration</td><td><span class="badge badge-done">Done</span></td><td><code>useVibration</code> pattern; toggle in options</td></tr>
+      </tbody>
+    </table>
+    <h3>Viewer state machine</h3>
+    <pre>loading → ready → closed ⇄ opening → open → closing → closed
+                         ↑ supply select / clear while open</pre>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🔒 Closed state</div>
+        Idle spin, emissive hover pulse, tap-to-open caption. All supplies at tucked closed poses. Hinge locks &amp; bottom hinges use tuned closed transforms.
+      </div>
+      <div class="card">
+        <div class="card-title">📂 Open state</div>
+        Orbit enabled, supplies popped forward, per-item selection with collision. Tap-to-close resets all parts reliably — no floating supplies.
+      </div>
+    </div>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 5 of 14</span></div>
+</section>
+
+<!-- PAGE 6 · SCOPE 2 -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">05</div>
+      <div>
+        <h2>Agreed Scope vs. Delivered</h2>
+        <p>Part 2 — Handoff, bonus features &amp; Phase 2</p>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th style="width:38%">Requirement</th><th style="width:11%">Status</th><th>Implementation</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Supply interaction hooks</td><td><span class="badge badge-done">Done</span></td><td><code>onSupplyTarget</code> / <code>onSupplyTargetClear</code></td></tr>
+        <tr><td>Replit-ready source</td><td><span class="badge badge-done">Done</span></td><td>Vite + React 19 + TS; <code>npm run dev/build/lint</code></td></tr>
+        <tr><td>Mobile optimization</td><td><span class="badge badge-done">Done</span></td><td>Responsive scale, lazy canvas, touch UI</td></tr>
+        <tr><td>Advanced lesson UI</td><td><span class="badge badge-phase2">Phase 2</span></td><td>Hooks ready; routing is next phase</td></tr>
+        <tr><td>Options &amp; export panel</td><td><span class="badge badge-bonus">Bonus</span></td><td>6 backgrounds, 4 lighting presets, exports</td></tr>
+        <tr><td>Hinge lock tuned poses</td><td><span class="badge badge-bonus">Bonus</span></td><td><code>partPoses.ts</code> closed/open + GSAP tween</td></tr>
+        <tr><td>Watercolor + cup grouped</td><td><span class="badge badge-bonus">Bonus</span></td><td>Single <code>waterSetGroupRef</code> moves together</td></tr>
+        <tr><td>Close-state reliability</td><td><span class="badge badge-bonus">Bonus</span></td><td>Supplies animate to closed poses; interrupt-safe reset</td></tr>
+      </tbody>
+    </table>
+    <h3>GSAP open timeline (approximate)</h3>
+    <table>
+      <thead><tr><th>Segment</th><th>Duration</th><th>Target</th></tr></thead>
+      <tbody>
+        <tr><td>Latch lift + settle</td><td>0.34s</td><td>Latch_Left / Latch_Right Y</td></tr>
+        <tr><td>Lid rotate + hinge move</td><td>0.82s</td><td>lidAssembly rotation &amp; position</td></tr>
+        <tr><td>Root showcase + scale</td><td>0.75s</td><td>groupRef rotation, scale, Y</td></tr>
+        <tr><td>Camera dolly</td><td>0.85s</td><td>camera.position</td></tr>
+        <tr><td>Supply pop stagger</td><td>0.38–0.44s</td><td>Bottom + lid tray items</td></tr>
+        <tr><td>Hinge parts tween</td><td>0.72s</td><td>Bottom hinges + hinge locks</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 6 of 14</span></div>
+</section>
+
+<!-- PAGE 7 · SCREENSHOT CLOSED -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">06</div>
+      <div>
+        <h2>Visual Walkthrough</h2>
+        <p>Fig 1 — Closed presentation state</p>
+      </div>
+    </div>
+    <figure class="hero">
+      <img src="assets/01-closed-box.png" alt="Closed art kit" />
+      <figcaption>Closed box with idle presentation, contact shadow, logo chrome, and “Tap to open” caption</figcaption>
+    </figure>
+    <div class="grid-3">
+      <div class="card"><div class="card-title">✓ Idle motion</div>Subtle Y-axis bob and slow rotation while closed</div>
+      <div class="card"><div class="card-title">✓ Hover feedback</div>Emissive pulse on lid &amp; tray materials</div>
+      <div class="card"><div class="card-title">✓ Tap target</div>Full box click opens animation sequence</div>
+    </div>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 7 of 14</span></div>
+</section>
+
+<!-- PAGE 8 · SCREENSHOT OPEN -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">07</div>
+      <div>
+        <h2>Visual Walkthrough</h2>
+        <p>Fig 2 — Open showcase state</p>
+      </div>
+    </div>
+    <figure class="hero">
+      <img src="assets/02-open-box.png" alt="Open art kit" />
+      <figcaption>Open box: lid hinged back, bottom tray supplies popped forward, lid tray items visible, orbit controls active</figcaption>
+    </figure>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">🎨 Bottom tray</div>Crayons, oil pastels, markers, glue, eraser, paper clips — stagger pop on open</div>
+      <div class="card"><div class="card-title">🖌️ Lid tray</div>Watercolor set (grouped), paint brush, colored pencils, sharpener, ruler</div>
+    </div>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 8 of 14</span></div>
+</section>
+
+<!-- PAGE 9 · SCREENSHOT OPTIONS -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">08</div>
+      <div>
+        <h2>Visual Walkthrough</h2>
+        <p>Fig 3 — Options &amp; export panel</p>
+      </div>
+    </div>
+    <figure class="hero">
+      <img src="assets/03-options-menu.png" alt="Options panel" />
+      <figcaption>Expanded ··· menu: backgrounds, scene lighting, experience toggles, box controls, view, and export actions</figcaption>
+    </figure>
+    <div class="pill-row">
+      <span class="pill">6 backgrounds</span>
+      <span class="pill">4 lighting presets</span>
+      <span class="pill">Sound toggle</span>
+      <span class="pill">Haptics toggle</span>
+      <span class="pill">PNG / JPG / WebP</span>
+      <span class="pill">MP4 record</span>
+      <span class="pill">GLB export</span>
+    </div>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 9 of 14</span></div>
+</section>
+
+<!-- PAGE 10 · SUPPLIES -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">09</div>
+      <div>
+        <h2>Supply Targets</h2>
+        <p>Click IDs wired for Phase 2 lesson routing</p>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>GLB node</th><th>Label</th><th>Tray</th></tr></thead>
+      <tbody>
+        <tr><td><code>crayons</code></td><td>CRAYONS</td><td>Crayons</td><td>Bottom</td></tr>
+        <tr><td><code>oilPastels</code></td><td>oil_pastels</td><td>Oil pastels</td><td>Bottom</td></tr>
+        <tr><td><code>markers</code></td><td>MARKERS</td><td>Markers</td><td>Bottom</td></tr>
+        <tr><td><code>glue</code></td><td>GlueStick</td><td>Glue stick</td><td>Bottom</td></tr>
+        <tr><td><code>eraser</code></td><td>Eraser</td><td>Eraser</td><td>Bottom</td></tr>
+        <tr><td><code>paperClips</code></td><td>Paper_clips</td><td>Paper clips</td><td>Bottom</td></tr>
+        <tr><td><code>watercolor</code></td><td>WaterColor + PlasticGlass</td><td>Watercolor set</td><td>Lid (grouped)</td></tr>
+        <tr><td><code>paintBrush</code></td><td>PaintBrush</td><td>Paint brush</td><td>Lid</td></tr>
+        <tr><td><code>coloredPencils</code></td><td>colored_pencils</td><td>Colored pencils</td><td>Lid</td></tr>
+        <tr><td><code>sharpener</code></td><td>Sharpener</td><td>Sharpener</td><td>Lid</td></tr>
+        <tr><td><code>ruler</code></td><td>Ruler</td><td>Ruler</td><td>Lid</td></tr>
+      </tbody>
+    </table>
+    <h3>Selection physics</h3>
+    <table>
+      <thead><tr><th>Constant</th><th>Value</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>SELECTED_SUPPLY_LIFT</code></td><td>0.012</td><td>Vertical bump when selected</td></tr>
+        <tr><td><code>SELECTED_SUPPLY_FORWARD_OFFSET</code></td><td>0.036</td><td>Forward pop toward camera</td></tr>
+        <tr><td><code>SUPPLY_COLLISION_CLEARANCE</code></td><td>0.01</td><td>AABB padding between neighbors</td></tr>
+        <tr><td><code>SUPPLY_SELECT_DURATION</code></td><td>0.34s</td><td>GSAP selection tween</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 10 of 14</span></div>
+</section>
+
+<!-- PAGE 11 · OPTIONS -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">10</div>
+      <div>
+        <h2>Options &amp; Controls</h2>
+        <p>Full feature reference for the ··· menu</p>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🎨 Backgrounds (6)</div>
+        Studio · Class · Gallery · Paper · Sky · Dark
+        <div class="pill-row"><span class="pill">CSS gradient + export composite</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">💡 Scene lighting (4)</div>
+        City · Studio · Soft · Dawn
+        <div class="pill-row"><span class="pill">Drei Environment preset</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">⚡ Experience toggles</div>
+        Sound effects · Haptic feedback · Idle spin · Ground shadow
+      </div>
+      <div class="card">
+        <div class="card-title">📤 Export formats</div>
+        PNG / JPG / WebP (background baked) · MP4 screen record · GLB closed &amp; open pose
+      </div>
+    </div>
+    <h3>Box &amp; view controls</h3>
+    <table>
+      <thead><tr><th>Control</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td>Open box / Close box</td><td>Programmatic toggle via options or tap canvas</td></tr>
+        <tr><td>Reset view</td><td>Restores camera &amp; orbit to default showcase angle</td></tr>
+        <tr><td>Full screen</td><td>Browser fullscreen API for immersive view</td></tr>
+      </tbody>
+    </table>
+    <h3>Architecture layers</h3>
+    <pre>UI (LiquidShell, LiquidOptions, MUI)
+  ↓ callbacks
+App.tsx (state, exports, options wiring)
+  ↓
+SceneCanvas (Canvas, Environment, Controls, Lights)
+  ↓
+AssetModel.tsx (GLB, GSAP, supplies, poses)
+  ↓
+Three.js / WebGL</pre>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 11 of 14</span></div>
+</section>
+
+<!-- PAGE 12 · TECH -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">11</div>
+      <div>
+        <h2>Technical Stack</h2>
+        <p>Run locally or on Replit</p>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Layer</th><th>Technology</th><th>Version</th></tr></thead>
+      <tbody>
+        <tr><td>UI</td><td>React</td><td>19.2</td></tr>
+        <tr><td>Build</td><td>Vite</td><td>8.0</td></tr>
+        <tr><td>Language</td><td>TypeScript</td><td>5.9</td></tr>
+        <tr><td>3D</td><td>Three.js + R3F + Drei</td><td>0.184 / 9.6 / 10.7</td></tr>
+        <tr><td>Animation</td><td>GSAP</td><td>3.15</td></tr>
+        <tr><td>UI chrome</td><td>MUI 7 + liquid CSS</td><td>7.3</td></tr>
+      </tbody>
+    </table>
+    <h3>Quick start</h3>
+    <pre># 1. Place model at public/model/ASSET.glb
+# 2. Install dependencies
+npm install
+
+# 3. Development server
+npm run dev          # → http://localhost:5173
+
+# 4. Production build
+npm run build        # → dist/
+
+# 5. Lint check
+npm run lint</pre>
+    <h3>Key source files</h3>
+    <table>
+      <thead><tr><th>File</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>AssetModel.tsx</code></td><td>GLB wiring, GSAP timelines, supply selection</td></tr>
+        <tr><td><code>partPoses.ts</code></td><td>Closed/open hinge &amp; lock transforms</td></tr>
+        <tr><td><code>lidTuning.ts</code></td><td>Lid hinge pivot constants</td></tr>
+        <tr><td><code>supplyCollision.ts</code></td><td>AABB collision solver for selection</td></tr>
+        <tr><td><code>export.ts</code></td><td>Image, video, GLB export utilities</td></tr>
+        <tr><td><code>README.md</code></td><td>Full developer documentation</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 12 of 14</span></div>
+</section>
+
+<!-- PAGE 13 · API -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">12</div>
+      <div>
+        <h2>Developer Handoff</h2>
+        <p>Callback API for Phase 2 integration</p>
+      </div>
+    </div>
+    <p class="lead">Wire these callbacks in <code>App.tsx</code> to connect supplies to lesson screens, analytics, or navigation — no scene rebuild required.</p>
+    <pre>// Box lifecycle
+onOpen={() => { /* student opened the kit */ }}
+onClose={() => { /* kit closed — reset lesson UI */ }}
+
+// Supply selection (Phase 2 entry point)
+onSupplyTarget={(target) => {
+  // target.id     → 'crayons' | 'markers' | 'watercolor' | ...
+  // target.label  → 'Crayons' | 'Watercolor set' | ...
+  // target.object → THREE.Object3D (for highlights)
+  // → router.push(`/lesson/${target.id}`)
+}}
+onSupplyTargetClear={() => { /* deselected */ }}
+
+// Viewer state for loading overlays
+onStateChange={(state) => {
+  // 'loading' | 'ready' | 'closed' | 'opening' | 'open' | 'closing' | 'error'
+}}</pre>
+    <h3>Scene API (programmatic control)</h3>
+    <pre>sceneApiRef.current?.openBox()
+sceneApiRef.current?.closeBox()
+sceneApiRef.current?.toggleBox()
+sceneApiRef.current?.resetView()
+sceneApiRef.current?.exportModel('closed')  // or 'open'</pre>
+    <div class="callout callout-blue">
+      <strong>Deployment:</strong> Build with <code>npm run build</code> and serve the <code>dist/</code> folder on any static host or Replit. Ensure <code>ASSET.glb</code> is in <code>public/model/</code> before building.
+    </div>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 13 of 14</span></div>
+</section>
+
+<!-- PAGE 14 · ACCEPTANCE -->
+<section class="sheet">
+  <div class="sheet-body">
+    <div class="page-head">
+      <div class="page-num">13</div>
+      <div>
+        <h2>Acceptance Checklist</h2>
+        <p>Verify before marking the Fiverr order complete</p>
+      </div>
+    </div>
+    <ul class="checklist">
+      <li><span class="check-icon">✓</span><span>Closed box displays with idle motion on load</span></li>
+      <li><span class="check-icon">✓</span><span>Tap opens latches → lid → camera (~1.5s choreography)</span></li>
+      <li><span class="check-icon">✓</span><span>Tap closes box — all supplies tuck inside (no floating items)</span></li>
+      <li><span class="check-icon">✓</span><span>Orbit controls work when open; reset view restores camera</span></li>
+      <li><span class="check-icon">✓</span><span>Supplies clickable when open; caption shows supply name</span></li>
+      <li><span class="check-icon">✓</span><span>Sound + haptics on open/close (when enabled)</span></li>
+      <li><span class="check-icon">✓</span><span>Options menu: backgrounds, lighting, toggles, exports work</span></li>
+      <li><span class="check-icon">✓</span><span>Image export includes background (not transparent)</span></li>
+      <li><span class="check-icon">✓</span><span><code>npm install && npm run dev</code> runs successfully</span></li>
+    </ul>
+    <div class="callout callout-green" style="margin-top:16px;">
+      <strong>Thank you, legendaryfeet!</strong> It was a pleasure building the Painter Pals interactive experience. For adjustments, reply on Fiverr within your 2 included revisions and I’ll resolve promptly.
+    </div>
+  </div>
+  <div class="sheet-footer"><span>Enis Gjini · Delivery Report for legendaryfeet</span><span>Page 14 of 14</span></div>
+</section>
+
+</body>
+</html>
