@@ -5,8 +5,8 @@ export const DEFAULT_LID_TUNING: LidTuning = {
   closedPosition: [0.001, 0.024, -0.113],
   closedRotation: Math.PI / 2,
   openRotation: 0,
-  bottomHingeLeftRotation: [0, 0, 0],
-  bottomHingeRightRotation: [0, 0, 0],
-  bottomHingeLeftYOffset: 0,
-  bottomHingeRightYOffset: 0,
+  bottomHingeLeftRotation: [1.570796, 0, -0.028142],
+  bottomHingeRightRotation: [1.570796, 0, 0.028142],
+  bottomHingeLeftYOffset: 0.00296653107404709,
+  bottomHingeRightYOffset: 0.00296653107404709,
 };

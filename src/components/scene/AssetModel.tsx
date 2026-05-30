@@ -177,11 +177,6 @@ const POS = {
   waterColor: [-0.07058486342430115, 0.1885608434677124, -0.12458634376525879],
 } satisfies Record<string, [number, number, number]>;
 
-const withYOffset = (
-  position: [number, number, number],
-  yOffset: number,
-): [number, number, number] => [position[0], position[1] + yOffset, position[2]];
-
 const CLOSED_ROOT_ROTATION = { x: -0.18, y: 0.06, z: 0 };
 const OPEN_ROOT_ROTATION = { x: 0.12, y: Math.PI * 0.14, z: 0 };
 const SELECTED_SUPPLY_LIFT = 0.012;
@@ -215,6 +210,18 @@ const CLOSED_HINGE_LOCK_LEFT = {
 const CLOSED_HINGE_LOCK_RIGHT = {
   position: [0.1373, 0.2277, -0.001] as [number, number, number],
   rotation: [3.237586, 0, 3.141593] as [number, number, number],
+  scale: [1, 1, 1] as [number, number, number],
+};
+
+const CLOSED_BOTTOM_HINGE_LEFT = {
+  position: [-0.1361, 0.0211, -0.113] as [number, number, number],
+  rotation: [1.570796, 0, -0.028142] as [number, number, number],
+  scale: [1, 1, 1] as [number, number, number],
+};
+
+const CLOSED_BOTTOM_HINGE_RIGHT = {
+  position: [0.1361, 0.0211, -0.113] as [number, number, number],
+  rotation: [1.570796, 0, 0.028142] as [number, number, number],
   scale: [1, 1, 1] as [number, number, number],
 };
 
@@ -990,16 +997,18 @@ export function AssetModel({
       <ModelMesh
         mesh={nodes.Botton_hinge_Left}
         material={materials.Hinge_Latch}
-        position={withYOffset(POS.bottomHingeLeft, lidTuning.bottomHingeLeftYOffset)}
-        rotation={lidTuning.bottomHingeLeftRotation}
+        position={CLOSED_BOTTOM_HINGE_LEFT.position}
+        rotation={CLOSED_BOTTOM_HINGE_LEFT.rotation}
+        scale={CLOSED_BOTTOM_HINGE_LEFT.scale}
         transformOverride={getOverride('bottomHingeLeft')}
         onClick={(event) => handleEditableSelect(event, 'bottomHingeLeft', 'Bottom hinge left')}
       />
       <ModelMesh
         mesh={nodes.Botton_hinge_Right}
         material={materials.Hinge_Latch}
-        position={withYOffset(POS.bottomHingeRight, lidTuning.bottomHingeRightYOffset)}
-        rotation={lidTuning.bottomHingeRightRotation}
+        position={CLOSED_BOTTOM_HINGE_RIGHT.position}
+        rotation={CLOSED_BOTTOM_HINGE_RIGHT.rotation}
+        scale={CLOSED_BOTTOM_HINGE_RIGHT.scale}
         transformOverride={getOverride('bottomHingeRight')}
         onClick={(event) => handleEditableSelect(event, 'bottomHingeRight', 'Bottom hinge right')}
       />
