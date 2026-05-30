@@ -96,7 +96,6 @@ type SupplyTargetId =
   | 'oilPastels'
   | 'paintBrush'
   | 'paperClips'
-  | 'plasticGlass'
   | 'ruler'
   | 'sharpener'
   | 'tray'
@@ -170,6 +169,12 @@ const POS = {
   waterColor: [-0.07058486342430115, 0.1885608434677124, -0.12458634376525879],
 } satisfies Record<string, [number, number, number]>;
 
+const WATER_SET_CHILD_OFFSET: [number, number, number] = [
+  POS.waterColor[0] - POS.plasticGlass[0],
+  POS.waterColor[1] - POS.plasticGlass[1],
+  POS.waterColor[2] - POS.plasticGlass[2],
+];
+
 const CLOSED_ROOT_ROTATION = { x: -0.18, y: 0.06, z: 0 };
 const OPEN_ROOT_ROTATION = { x: 0.12, y: Math.PI * 0.14, z: 0 };
 const SELECTED_SUPPLY_LIFT = 0.012;
@@ -184,19 +189,17 @@ const SUPPLY_NEIGHBOR_IDS: Partial<Record<SupplyTargetId, SupplyTargetId[]>> = {
   glue: ['markers', 'eraser', 'paperClips'],
   eraser: ['markers', 'glue', 'paperClips'],
   paperClips: ['markers', 'glue', 'eraser'],
-  watercolor: ['plasticGlass', 'paintBrush'],
-  plasticGlass: ['watercolor', 'paintBrush', 'coloredPencils'],
-  paintBrush: ['watercolor', 'plasticGlass', 'coloredPencils', 'sharpener'],
-  coloredPencils: ['watercolor', 'plasticGlass', 'paintBrush', 'sharpener'],
-  sharpener: ['coloredPencils', 'paintBrush', 'plasticGlass'],
+  watercolor: ['paintBrush'],
+  paintBrush: ['watercolor', 'coloredPencils', 'sharpener'],
+  coloredPencils: ['watercolor', 'paintBrush', 'sharpener'],
+  sharpener: ['coloredPencils', 'paintBrush', 'watercolor'],
   ruler: ['coloredPencils', 'sharpener'],
 };
 
-type LidSupplyId = 'watercolor' | 'plasticGlass' | 'paintBrush' | 'coloredPencils' | 'sharpener' | 'ruler';
+type LidSupplyId = 'watercolor' | 'paintBrush' | 'coloredPencils' | 'sharpener' | 'ruler';
 
 const LID_SUPPLY_OPEN_OFFSETS: Record<LidSupplyId, { y: number; z: number; rotZ: number }> = {
-  watercolor: { y: 0.014, z: 0.018, rotZ: 0 },
-  plasticGlass: { y: 0.0165, z: 0.02, rotZ: 0 },
+  watercolor: { y: 0.0165, z: 0.02, rotZ: 0 },
   paintBrush: { y: 0.019, z: 0.022, rotZ: 0.018 },
   coloredPencils: { y: 0.019, z: 0.022, rotZ: 0.018 },
   sharpener: { y: 0.024, z: 0.026, rotZ: 0 },
@@ -279,8 +282,7 @@ export function AssetModel({
   const glueRef = useRef<THREE.Mesh>(null!);
   const eraserRef = useRef<THREE.Mesh>(null!);
   const paperClipsRef = useRef<THREE.Mesh>(null!);
-  const waterRef = useRef<THREE.Mesh>(null!);
-  const plasticGlassRef = useRef<THREE.Mesh>(null!);
+  const waterSetGroupRef = useRef<THREE.Group>(null!);
   const paintBrushRef = useRef<THREE.Mesh>(null!);
   const coloredPencilsRef = useRef<THREE.Mesh>(null!);
   const sharpenerRef = useRef<THREE.Mesh>(null!);
@@ -313,7 +315,6 @@ export function AssetModel({
     ruler: relativeTo(POS.ruler, lidTuning.hingePosition),
     sharpener: relativeTo(POS.sharpener, lidTuning.hingePosition),
     trayOne: relativeTo(POS.trayOne, lidTuning.hingePosition),
-    waterColor: relativeTo(POS.waterColor, lidTuning.hingePosition),
     lid: relativeTo(POS.lid, lidTuning.hingePosition),
     hingeLeft: relativeTo(POS.hingeLeft, lidTuning.hingePosition),
     hingeRight: relativeTo(POS.hingeRight, lidTuning.hingePosition),
@@ -401,10 +402,8 @@ export function AssetModel({
     eraserRef.current.rotation.set(0, 0, 0);
     paperClipsRef.current.position.set(...POS.paperClips);
     paperClipsRef.current.rotation.set(0, 0, 0);
-    waterRef.current.position.set(...lidRelPos.waterColor);
-    waterRef.current.rotation.set(0, 0, 0);
-    plasticGlassRef.current.position.set(...lidRelPos.plasticGlass);
-    plasticGlassRef.current.rotation.set(0, 0, 0);
+    waterSetGroupRef.current.position.set(...lidRelPos.plasticGlass);
+    waterSetGroupRef.current.rotation.set(0, 0, 0);
     paintBrushRef.current.position.set(...lidRelPos.paintBrush);
     paintBrushRef.current.rotation.set(0, 0, 0);
     coloredPencilsRef.current.position.set(...lidRelPos.coloredPencils);
@@ -435,9 +434,8 @@ export function AssetModel({
     eraserRef.current.position.set(POS.eraser[0], POS.eraser[1] + 0.031, POS.eraser[2] + 0.028);
     paperClipsRef.current.position.set(POS.paperClips[0], POS.paperClips[1] + 0.037, POS.paperClips[2] + 0.032);
 
-    const openLidItems: Array<{ ref: typeof waterRef; id: LidSupplyId; rel: [number, number, number] }> = [
-      { ref: waterRef, id: 'watercolor', rel: lidRelPos.waterColor },
-      { ref: plasticGlassRef, id: 'plasticGlass', rel: lidRelPos.plasticGlass },
+    const openLidItems: Array<{ ref: RefObject<THREE.Object3D>; id: LidSupplyId; rel: [number, number, number] }> = [
+      { ref: waterSetGroupRef, id: 'watercolor', rel: lidRelPos.plasticGlass },
       { ref: paintBrushRef, id: 'paintBrush', rel: lidRelPos.paintBrush },
       { ref: coloredPencilsRef, id: 'coloredPencils', rel: lidRelPos.coloredPencils },
       { ref: sharpenerRef, id: 'sharpener', rel: lidRelPos.sharpener },
@@ -468,8 +466,7 @@ export function AssetModel({
       glueRef,
       eraserRef,
       paperClipsRef,
-      waterRef,
-      plasticGlassRef,
+      waterSetGroupRef,
       paintBrushRef,
       coloredPencilsRef,
       sharpenerRef,
@@ -522,8 +519,7 @@ export function AssetModel({
     { id: 'glue', object: glueRef.current, restingX: POS.glue[0], restingY: POS.glue[1] + 0.025, restingZ: POS.glue[2] + 0.024 },
     { id: 'eraser', object: eraserRef.current, restingX: POS.eraser[0], restingY: POS.eraser[1] + 0.031, restingZ: POS.eraser[2] + 0.028 },
     { id: 'paperClips', object: paperClipsRef.current, restingX: POS.paperClips[0], restingY: POS.paperClips[1] + 0.037, restingZ: POS.paperClips[2] + 0.032 },
-    { id: 'watercolor', object: waterRef.current, ...getLidOpenResting('watercolor', lidRelPos.waterColor) },
-    { id: 'plasticGlass', object: plasticGlassRef.current, ...getLidOpenResting('plasticGlass', lidRelPos.plasticGlass) },
+    { id: 'watercolor', object: waterSetGroupRef.current, ...getLidOpenResting('watercolor', lidRelPos.plasticGlass) },
     { id: 'paintBrush', object: paintBrushRef.current, ...getLidOpenResting('paintBrush', lidRelPos.paintBrush) },
     { id: 'coloredPencils', object: coloredPencilsRef.current, ...getLidOpenResting('coloredPencils', lidRelPos.coloredPencils) },
     { id: 'sharpener', object: sharpenerRef.current, ...getLidOpenResting('sharpener', lidRelPos.sharpener) },
@@ -666,12 +662,11 @@ export function AssetModel({
     }, '<+0.03');
 
     const openLidItems: Array<{
-      ref: typeof waterRef;
+      ref: RefObject<THREE.Object3D>;
       id: LidSupplyId;
       rel: [number, number, number];
     }> = [
-      { ref: waterRef, id: 'watercolor', rel: lidRelPos.waterColor },
-      { ref: plasticGlassRef, id: 'plasticGlass', rel: lidRelPos.plasticGlass },
+      { ref: waterSetGroupRef, id: 'watercolor', rel: lidRelPos.plasticGlass },
       { ref: paintBrushRef, id: 'paintBrush', rel: lidRelPos.paintBrush },
       { ref: coloredPencilsRef, id: 'coloredPencils', rel: lidRelPos.coloredPencils },
       { ref: sharpenerRef, id: 'sharpener', rel: lidRelPos.sharpener },
@@ -1049,20 +1044,20 @@ export function AssetModel({
         <ModelMesh mesh={nodes.Handle_Hinge_left} material={materials.Hinge_Latch} position={lidRelPos.handleHingeLeft} />
         <ModelMesh mesh={nodes.Handle_Hinge_right} material={materials.Hinge_Latch} position={lidRelPos.handleHingeRight} />
         <ModelMesh mesh={nodes.Handle_Grip} material={materials.Base_Lid} position={lidRelPos.handleGrip} />
-        <ModelMesh
-          ref={waterRef}
-          mesh={nodes.WaterColor}
-          material={materials.TopTrayItems}
-          position={lidRelPos.waterColor}
-          onClick={(event) => handleSupplyTarget(event, 'watercolor', 'Watercolor')}
-        />
-        <ModelMesh
-          ref={plasticGlassRef}
-          mesh={nodes.PlasticGlass}
-          material={materials.PlasticGlass}
-          position={lidRelPos.plasticGlass}
-          onClick={(event) => handleSupplyTarget(event, 'plasticGlass', 'Plastic glass')}
-        />
+        <group ref={waterSetGroupRef} position={lidRelPos.plasticGlass}>
+          <ModelMesh
+            mesh={nodes.PlasticGlass}
+            material={materials.PlasticGlass}
+            position={[0, 0, 0]}
+            onClick={(event) => handleSupplyTarget(event, 'watercolor', 'Watercolor set')}
+          />
+          <ModelMesh
+            mesh={nodes.WaterColor}
+            material={materials.TopTrayItems}
+            position={WATER_SET_CHILD_OFFSET}
+            onClick={(event) => handleSupplyTarget(event, 'watercolor', 'Watercolor set')}
+          />
+        </group>
         <ModelMesh
           ref={paintBrushRef}
           mesh={nodes.PaintBrush}
