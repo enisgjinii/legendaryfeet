@@ -275,12 +275,13 @@ function App() {
             top: 0,
             left: 0,
             right: 0,
-            px: 4,
-            pt: 3,
+            px: { xs: 2, sm: 4 },
+            pt: { xs: 2, sm: 3 },
             zIndex: 10,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: 1,
           }}
         >
           <Typography
@@ -316,6 +317,7 @@ function App() {
             bottom: 15,
             left: 0,
             right: 0,
+            px: 2,
             zIndex: 10,
             display: 'flex',
             justifyContent: 'center',
@@ -328,8 +330,10 @@ function App() {
               color: lastSupplyTarget && !isBusy ? '#2563eb' : subtleTextColor,
               letterSpacing: 1.5,
               textTransform: 'uppercase',
-              fontSize: '0.68rem',
+              fontSize: { xs: '0.6rem', sm: '0.68rem' },
               fontWeight: 500,
+              textAlign: 'center',
+              maxWidth: 520,
               animation: 'targetReadyFade 320ms ease-out',
               '@keyframes targetReadyFade': {
                 from: { opacity: 0, transform: 'translateY(4px)' },
