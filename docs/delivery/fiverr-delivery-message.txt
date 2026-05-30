@@ -1,0 +1,38 @@
+Hi legendaryfeet,
+
+Your Painter Pals interactive 3D art kit viewer is ready for review. Thank you for your patience throughout the project.
+
+LIVE PREVIEW (TRY IT NOW)
+See and test the full delivered experience here:
+https://legendaryfeet.vercel.app/
+
+Open on desktop or mobile — tap the box to open, explore supplies, and try the ··· menu (backgrounds, lighting, exports). This is the same build in your source delivery.
+
+WHAT YOU ARE RECEIVING
+• Full source code (Vite + React 19 + R3F + TypeScript + GSAP)
+• Tap-to-open/close animation with latches, lid hinge, and camera transition
+• Supply click hooks (callbacks) for your Replit developer — Phase 2 ready
+• Mobile layout, sound, and haptic triggers (where supported)
+• Options panel: backgrounds, lighting, toggles, image/video/GLB export
+• PDF delivery report + README documentation
+
+HOW TO RUN LOCALLY
+1. Place model at: public/model/ASSET.glb
+2. npm install → npm run dev → open localhost:5173
+
+AGREED SCOPE ✓
+Closed idle view · tap open/close · latch then lid · camera showcase · orbit controls · sound/haptics · supply callbacks · Replit-ready code
+
+BONUS INCLUDED
+Supply selection with collision · watercolor + cup grouped · tuned hinge poses · export tools · reliable close reset
+
+PHASE 2 (SEPARATE)
+Full lesson UI and new app screens — hooks are wired; no scene rebuild needed.
+
+REVISIONS
+2 revisions included. Reply on Fiverr if anything needs adjustment.
+
+Please review the live preview, PDF report, and source files. When everything looks good, you can approve the delivery.
+
+Best regards,
+Enis Gjini
