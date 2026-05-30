@@ -1,24 +1,43 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { ViewerState } from '../scene/SceneCanvas';
 import {
   BACKGROUND_LABELS,
   BACKGROUND_PRESETS,
+  ENVIRONMENT_LABELS,
+  ENVIRONMENT_PRESETS,
   type BackgroundPresetId,
+  type EnvironmentPresetId,
 } from '../../types/viewer';
 import type { ImageExportFormat, ModelExportPose, VideoExportFormat } from '../../utils/export';
 
 interface LiquidOptionsProps {
   background: BackgroundPresetId;
+  environment: EnvironmentPresetId;
+  viewerState: ViewerState;
   canExportModel: boolean;
   canRecord: boolean;
+  canUseHaptics: boolean;
   isExportingModel: boolean;
+  isFullscreen: boolean;
   isRecording: boolean;
   isRotationEnabled: boolean;
+  isShadowsEnabled: boolean;
+  isSoundEnabled: boolean;
+  isHapticsEnabled: boolean;
   preferredVideoFormat: VideoExportFormat;
   onBackgroundChange: (id: BackgroundPresetId) => void;
+  onCloseBox: () => void;
+  onEnvironmentChange: (id: EnvironmentPresetId) => void;
   onExportImage: (format: ImageExportFormat) => void;
   onExportModel: (pose: ModelExportPose) => void;
+  onOpenBox: () => void;
+  onResetView: () => void;
+  onToggleFullscreen: () => void;
+  onToggleHaptics: () => void;
   onToggleRecording: () => void;
   onToggleRotation: () => void;
+  onToggleShadows: () => void;
+  onToggleSound: () => void;
 }
 
 const IMAGE_EXPORTS: Array<{ format: ImageExportFormat; label: string }> = [
@@ -27,24 +46,68 @@ const IMAGE_EXPORTS: Array<{ format: ImageExportFormat; label: string }> = [
   { format: 'webp', label: 'WebP' },
 ];
 
+const ToggleRow = ({
+  label,
+  pressed,
+  onClick,
+  disabled = false,
+}: {
+  label: string;
+  pressed: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+}) => (
+  <div className="liquid-options-row">
+    <span className="liquid-options-label">{label}</span>
+    <button
+      type="button"
+      role="menuitem"
+      className={`liquid-options-toggle${pressed ? ' is-on' : ''}`}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span className="liquid-options-toggle-knob" />
+    </button>
+  </div>
+);
+
 export function LiquidOptions({
   background,
+  environment,
+  viewerState,
   canExportModel,
   canRecord,
+  canUseHaptics,
   isExportingModel,
+  isFullscreen,
   isRecording,
   isRotationEnabled,
+  isShadowsEnabled,
+  isSoundEnabled,
+  isHapticsEnabled,
   preferredVideoFormat,
   onBackgroundChange,
+  onCloseBox,
+  onEnvironmentChange,
   onExportImage,
   onExportModel,
+  onOpenBox,
+  onResetView,
+  onToggleFullscreen,
+  onToggleHaptics,
   onToggleRecording,
   onToggleRotation,
+  onToggleShadows,
+  onToggleSound,
 }: LiquidOptionsProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const videoLabel = preferredVideoFormat.toUpperCase();
+  const isBusy = viewerState === 'loading' || viewerState === 'opening' || viewerState === 'closing';
+  const canOpenBox = !isBusy && (viewerState === 'closed' || viewerState === 'ready');
+  const canCloseBox = viewerState === 'open';
 
   useEffect(() => {
     if (!open) return undefined;
@@ -88,9 +151,9 @@ export function LiquidOptions({
       </button>
 
       {open && (
-        <div id={menuId} className="liquid-options-menu liquid-glass" role="menu">
+        <div id={menuId} className="liquid-options-menu liquid-options-menu-scroll liquid-glass" role="menu">
           <p className="liquid-options-heading">Background</p>
-          <div className="liquid-options-segment" role="group" aria-label="Background">
+          <div className="liquid-options-segment liquid-options-segment-3" role="group" aria-label="Background">
             {(Object.keys(BACKGROUND_PRESETS) as BackgroundPresetId[]).map((id) => (
               <button
                 key={id}
@@ -105,18 +168,93 @@ export function LiquidOptions({
             ))}
           </div>
 
-          <div className="liquid-options-row">
-            <span className="liquid-options-label">Idle spin</span>
+          <p className="liquid-options-heading">Scene lighting</p>
+          <div className="liquid-options-segment" role="group" aria-label="Scene lighting">
+            {ENVIRONMENT_PRESETS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={environment === id}
+                className={`liquid-options-chip${environment === id ? ' is-active' : ''}`}
+                onClick={() => onEnvironmentChange(id)}
+              >
+                {ENVIRONMENT_LABELS[id]}
+              </button>
+            ))}
+          </div>
+
+          <div className="liquid-options-divider" />
+
+          <p className="liquid-options-heading">Experience</p>
+          <ToggleRow label="Sound effects" pressed={isSoundEnabled} onClick={onToggleSound} />
+          <ToggleRow
+            label="Haptic feedback"
+            pressed={isHapticsEnabled}
+            onClick={onToggleHaptics}
+            disabled={!canUseHaptics}
+          />
+          <ToggleRow label="Idle spin" pressed={isRotationEnabled} onClick={onToggleRotation} />
+          <ToggleRow label="Ground shadow" pressed={isShadowsEnabled} onClick={onToggleShadows} />
+
+          <div className="liquid-options-divider" />
+
+          <p className="liquid-options-heading">Box controls</p>
+          <div className="liquid-options-segment" role="group" aria-label="Box controls">
             <button
               type="button"
               role="menuitem"
-              className={`liquid-options-toggle${isRotationEnabled ? ' is-on' : ''}`}
-              aria-pressed={isRotationEnabled}
-              onClick={onToggleRotation}
+              className="liquid-options-chip"
+              disabled={!canOpenBox}
+              onClick={() => {
+                onOpenBox();
+                setOpen(false);
+              }}
             >
-              <span className="liquid-options-toggle-knob" />
+              Open box
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="liquid-options-chip"
+              disabled={!canCloseBox}
+              onClick={() => {
+                onCloseBox();
+                setOpen(false);
+              }}
+            >
+              Close box
             </button>
           </div>
+
+          <p className="liquid-options-heading">View</p>
+          <div className="liquid-options-segment" role="group" aria-label="View">
+            <button
+              type="button"
+              role="menuitem"
+              className="liquid-options-chip"
+              disabled={viewerState === 'loading'}
+              onClick={() => {
+                onResetView();
+                setOpen(false);
+              }}
+            >
+              Reset view
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="liquid-options-chip"
+              onClick={() => {
+                onToggleFullscreen();
+                setOpen(false);
+              }}
+            >
+              {isFullscreen ? 'Exit full screen' : 'Full screen'}
+            </button>
+          </div>
+
+          <div className="liquid-options-divider" />
 
           <p className="liquid-options-heading">Export 3D model</p>
           <div className="liquid-options-segment" role="group" aria-label="Export 3D model">

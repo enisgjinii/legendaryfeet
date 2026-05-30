@@ -1,20 +1,29 @@
-import { Suspense, useEffect, useRef, type RefObject } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { Environment, Center, ContactShadows, AdaptiveDpr, Html, useProgress } from '@react-three/drei';
 import { Lights } from './Lights';
-import { Controls } from './Controls';
+import { Controls, type OrbitControlsHandle } from './Controls';
 import { AssetModel, type AssetModelHandle, type LidTuning, type SupplyTarget } from './AssetModel';
+import type { EnvironmentPresetId } from '../../types/viewer';
 import type { ModelExportPose } from '../../utils/export';
 
 export type ViewerState = 'loading' | 'ready' | 'opening' | 'open' | 'closing' | 'closed' | 'error';
 
 export type SceneCanvasHandle = {
   exportModel: (pose: ModelExportPose) => Promise<void>;
+  openBox: () => void;
+  closeBox: () => void;
+  toggleBox: () => void;
+  resetView: () => void;
 };
 
 interface SceneCanvasProps {
   lidTuning?: LidTuning;
   rotationEnabled?: boolean;
+  soundEnabled?: boolean;
+  hapticsEnabled?: boolean;
+  shadowsEnabled?: boolean;
+  environmentPreset?: EnvironmentPresetId;
   soundSrc?: string;
   sceneApiRef?: RefObject<SceneCanvasHandle | null>;
   onCanvasReady?: (canvas: HTMLCanvasElement) => void;
@@ -24,6 +33,11 @@ interface SceneCanvasProps {
   onSupplyTarget?: (target: SupplyTarget) => void;
   onStateChange?: (state: ViewerState) => void;
 }
+
+const DEFAULT_CAMERA = {
+  position: [0, 1, 3.5] as [number, number, number],
+  fov: 45,
+};
 
 function SceneLoader() {
   const { progress } = useProgress();
@@ -53,11 +67,36 @@ function SceneLoader() {
   );
 }
 
+function CameraResetBridge({
+  controlsRef,
+  resetToken,
+}: {
+  controlsRef: RefObject<OrbitControlsHandle | null>;
+  resetToken: number;
+}) {
+  const { camera } = useThree();
+
+  useEffect(() => {
+    if (resetToken === 0) return;
+    camera.position.set(...DEFAULT_CAMERA.position);
+    controlsRef.current?.target.set(0, 0, 0);
+    controlsRef.current?.reset();
+  }, [camera, controlsRef, resetToken]);
+
+  return null;
+}
+
 function SceneContent({
   lidTuning,
   rotationEnabled,
+  soundEnabled,
+  hapticsEnabled,
+  shadowsEnabled,
+  environmentPreset,
   soundSrc,
   modelApiRef,
+  controlsRef,
+  resetToken,
   onOpen,
   onClose,
   onSupplyTargetClear,
@@ -65,17 +104,22 @@ function SceneContent({
   onStateChange,
 }: Omit<SceneCanvasProps, 'onCanvasReady' | 'sceneApiRef'> & {
   modelApiRef: RefObject<AssetModelHandle | null>;
+  controlsRef: RefObject<OrbitControlsHandle | null>;
+  resetToken: number;
 }) {
   return (
     <>
+      <CameraResetBridge controlsRef={controlsRef} resetToken={resetToken} />
       <Lights />
-      <Controls />
-      <Environment preset="city" />
+      <Controls ref={controlsRef} />
+      <Environment preset={environmentPreset ?? 'city'} />
       <Center>
         <AssetModel
           src="/model/ASSET.glb"
           lidTuning={lidTuning}
           rotationEnabled={rotationEnabled}
+          soundEnabled={soundEnabled}
+          hapticsEnabled={hapticsEnabled}
           soundSrc={soundSrc}
           exportApiRef={modelApiRef}
           onOpen={onOpen}
@@ -85,14 +129,16 @@ function SceneContent({
           onStateChange={onStateChange}
         />
       </Center>
-      <ContactShadows
-        position={[0, -0.55, 0]}
-        opacity={0.5}
-        scale={6}
-        blur={2.5}
-        far={3}
-        color="#1a1a2e"
-      />
+      {shadowsEnabled !== false && (
+        <ContactShadows
+          position={[0, -0.55, 0]}
+          opacity={0.5}
+          scale={6}
+          blur={2.5}
+          far={3}
+          color="#1a1a2e"
+        />
+      )}
     </>
   );
 }
@@ -100,6 +146,10 @@ function SceneContent({
 export function SceneCanvas({
   lidTuning,
   rotationEnabled = true,
+  soundEnabled = true,
+  hapticsEnabled = true,
+  shadowsEnabled = true,
+  environmentPreset = 'city',
   soundSrc,
   sceneApiRef,
   onCanvasReady,
@@ -110,6 +160,12 @@ export function SceneCanvas({
   onStateChange,
 }: SceneCanvasProps) {
   const modelApiRef = useRef<AssetModelHandle | null>(null);
+  const controlsRef = useRef<OrbitControlsHandle | null>(null);
+  const [resetToken, setResetToken] = useState(0);
+
+  const resetView = useCallback(() => {
+    setResetToken((value) => value + 1);
+  }, []);
 
   useEffect(() => {
     if (!sceneApiRef) return undefined;
@@ -121,17 +177,21 @@ export function SceneCanvas({
         }
         return modelApiRef.current.exportGlb(pose);
       },
+      openBox: () => modelApiRef.current?.openBox(),
+      closeBox: () => modelApiRef.current?.closeBox(),
+      toggleBox: () => modelApiRef.current?.toggleBox(),
+      resetView,
     };
 
     return () => {
       sceneApiRef.current = null;
     };
-  }, [sceneApiRef]);
+  }, [resetView, sceneApiRef]);
 
   return (
     <Canvas
-      shadows
-      camera={{ position: [0, 1.0, 3.5], fov: 45, near: 0.1, far: 100 }}
+      shadows={shadowsEnabled}
+      camera={{ position: DEFAULT_CAMERA.position, fov: DEFAULT_CAMERA.fov, near: 0.1, far: 100 }}
       style={{ width: '100%', height: '100%', touchAction: 'none' }}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
       dpr={[1, 2]}
@@ -142,8 +202,14 @@ export function SceneCanvas({
         <SceneContent
           lidTuning={lidTuning}
           rotationEnabled={rotationEnabled}
+          soundEnabled={soundEnabled}
+          hapticsEnabled={hapticsEnabled}
+          shadowsEnabled={shadowsEnabled}
+          environmentPreset={environmentPreset}
           soundSrc={soundSrc}
           modelApiRef={modelApiRef}
+          controlsRef={controlsRef}
+          resetToken={resetToken}
           onOpen={onOpen}
           onClose={onClose}
           onSupplyTargetClear={onSupplyTargetClear}

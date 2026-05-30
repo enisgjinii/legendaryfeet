@@ -162,10 +162,22 @@ body {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: min(252px, calc(100vw - 28px));
+  width: min(280px, calc(100vw - 28px));
   padding: 12px;
   border-radius: 18px;
   animation: liquidMenuIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.liquid-options-menu-scroll {
+  max-height: min(72vh, 640px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.liquid-options-divider {
+  height: 1px;
+  margin: 4px 0 12px;
+  background: rgba(15, 23, 42, 0.08);
 }
 
 @keyframes liquidMenuIn {

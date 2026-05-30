@@ -1,12 +1,22 @@
 import { OrbitControls } from '@react-three/drei';
+import { forwardRef } from 'react';
+
+export type OrbitControlsHandle = {
+  reset: () => void;
+  target: { set: (x: number, y: number, z: number) => void };
+};
 
 interface ControlsProps {
   enabled?: boolean;
 }
 
-export function Controls({ enabled = true }: ControlsProps) {
+export const Controls = forwardRef<OrbitControlsHandle, ControlsProps>(function Controls(
+  { enabled = true },
+  ref,
+) {
   return (
     <OrbitControls
+      ref={ref as never}
       enabled={enabled}
       enablePan={false}
       minDistance={1.8}
@@ -17,8 +27,7 @@ export function Controls({ enabled = true }: ControlsProps) {
       enableDamping
       rotateSpeed={0.7}
       zoomSpeed={0.8}
-      /* Touch-friendly: smoother on mobile */
       touches={{ ONE: 0, TWO: 2 }}
     />
   );
-}
+});

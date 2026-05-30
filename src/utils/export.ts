@@ -1,3 +1,4 @@
+import type { BackgroundPreset } from '../types/viewer';
 import type { Object3D } from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 
@@ -17,6 +18,70 @@ const IMAGE_EXTENSION: Record<ImageExportFormat, string> = {
   webp: 'webp',
 };
 
+const compositeCanvasWithBackground = (
+  source: HTMLCanvasElement,
+  background: BackgroundPreset,
+): HTMLCanvasElement | OffscreenCanvas => {
+  const width = source.width;
+  const height = source.height;
+  const output = typeof OffscreenCanvas !== 'undefined'
+    ? new OffscreenCanvas(width, height)
+    : Object.assign(document.createElement('canvas'), { width, height });
+
+  const ctx = output.getContext('2d');
+  if (!ctx) {
+    throw new Error('Could not prepare image export canvas.');
+  }
+
+  ctx.fillStyle = background.base;
+  ctx.fillRect(0, 0, width, height);
+
+  const { exportGlow } = background;
+  const gradient = ctx.createRadialGradient(
+    width * exportGlow.x,
+    height * exportGlow.y,
+    0,
+    width * exportGlow.x,
+    height * exportGlow.y,
+    Math.max(width, height) * exportGlow.radius,
+  );
+  gradient.addColorStop(0, exportGlow.color);
+  gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.drawImage(source, 0, 0, width, height);
+  return output;
+};
+
+const canvasToBlob = (
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  format: ImageExportFormat,
+): Promise<Blob> => new Promise((resolve, reject) => {
+  const quality = format === 'png' ? undefined : 0.92;
+
+  if ('convertToBlob' in canvas) {
+    void canvas.convertToBlob({ type: IMAGE_MIME[format], quality })
+      .then((blob) => {
+        if (!blob) {
+          reject(new Error(`Could not export ${format.toUpperCase()} image.`));
+          return;
+        }
+        resolve(blob);
+      })
+      .catch(reject);
+    return;
+  }
+
+  (canvas as HTMLCanvasElement).toBlob((blob) => {
+    if (!blob) {
+      reject(new Error(`Could not export ${format.toUpperCase()} image.`));
+      return;
+    }
+    resolve(blob);
+  }, IMAGE_MIME[format], quality);
+});
+
 export const downloadBlob = (blob: Blob, filename: string) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -26,22 +91,18 @@ export const downloadBlob = (blob: Blob, filename: string) => {
   URL.revokeObjectURL(url);
 };
 
-export const exportCanvasImage = (
+export const exportCanvasImage = async (
   canvas: HTMLCanvasElement,
   format: ImageExportFormat,
-): Promise<void> => new Promise((resolve, reject) => {
-  const quality = format === 'png' ? undefined : 0.92;
+  background?: BackgroundPreset,
+): Promise<void> => {
+  const exportCanvas = background
+    ? compositeCanvasWithBackground(canvas, background)
+    : canvas;
 
-  canvas.toBlob((blob) => {
-    if (!blob) {
-      reject(new Error(`Could not export ${format.toUpperCase()} image.`));
-      return;
-    }
-
-    downloadBlob(blob, `painter-pals-${Date.now()}.${IMAGE_EXTENSION[format]}`);
-    resolve();
-  }, IMAGE_MIME[format], quality);
-});
+  const blob = await canvasToBlob(exportCanvas, format);
+  downloadBlob(blob, `painter-pals-${Date.now()}.${IMAGE_EXTENSION[format]}`);
+};
 
 const RECORDING_MIME_CANDIDATES: Array<{ mimeType: string; format: VideoExportFormat }> = [
   { mimeType: 'video/mp4;codecs=h264', format: 'mp4' },

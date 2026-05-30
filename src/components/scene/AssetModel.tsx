@@ -63,6 +63,8 @@ interface AssetModelProps {
   soundSrc?: string;
   lidTuning?: LidTuning;
   rotationEnabled?: boolean;
+  soundEnabled?: boolean;
+  hapticsEnabled?: boolean;
   exportApiRef?: RefObject<AssetModelHandle | null>;
   onOpen?: () => void;
   onClose?: () => void;
@@ -73,6 +75,9 @@ interface AssetModelProps {
 
 export type AssetModelHandle = {
   exportGlb: (pose: ModelExportPose) => Promise<void>;
+  openBox: () => void;
+  closeBox: () => void;
+  toggleBox: () => void;
 };
 
 type InteractionState = 'closed' | 'opening' | 'open' | 'closing';
@@ -269,6 +274,8 @@ export function AssetModel({
   soundSrc,
   lidTuning = DEFAULT_LID_TUNING,
   rotationEnabled = true,
+  soundEnabled = true,
+  hapticsEnabled = true,
   exportApiRef,
   onOpen,
   onClose,
@@ -483,14 +490,6 @@ export function AssetModel({
     }
   }, [applyClosedExportPose, applyOpenExportPose]);
 
-  useEffect(() => {
-    if (!exportApiRef) return undefined;
-    exportApiRef.current = { exportGlb };
-    return () => {
-      exportApiRef.current = null;
-    };
-  }, [exportApiRef, exportGlb]);
-
   const getSupplyTargets = useCallback((): SupplyHoverTarget[] => [
     { id: 'crayons', object: crayonsRef.current, restingX: POS.crayons[0], restingY: POS.crayons[1] + 0.03, restingZ: POS.crayons[2] + 0.035 },
     { id: 'oilPastels', object: oilPastelsRef.current, restingX: POS.oilPastels[0], restingY: POS.oilPastels[1] + 0.026, restingZ: POS.oilPastels[2] + 0.03 },
@@ -540,8 +539,8 @@ export function AssetModel({
     setSelectedSupplyTargetId(null);
     setInteractionState('opening');
     idleActive.current = false;
-    playSound();
-    vibrate();
+    if (soundEnabled) playSound();
+    if (hapticsEnabled) vibrate();
     onOpen?.();
 
     masterTlRef.current?.kill();
@@ -685,15 +684,15 @@ export function AssetModel({
 
     masterTlRef.current = tl;
     tl.play(0);
-  }, [camera, lidRelPos, lidTuning.hingePosition, lidTuning.openRotation, onOpen, playSound, setInteractionState, size.width, vibrate]);
+  }, [camera, hapticsEnabled, lidRelPos, lidTuning.hingePosition, lidTuning.openRotation, onOpen, playSound, setInteractionState, size.width, soundEnabled, vibrate]);
 
   const handleClose = useCallback(() => {
     if (stateRef.current !== 'open') return;
 
     setSelectedSupplyTargetId(null);
     setInteractionState('closing');
-    playSound();
-    vibrate();
+    if (soundEnabled) playSound();
+    if (hapticsEnabled) vibrate();
     onClose?.();
 
     masterTlRef.current?.kill();
@@ -759,7 +758,7 @@ export function AssetModel({
 
     masterTlRef.current = tl;
     tl.play(0);
-  }, [camera, lidTuning.closedPosition, lidTuning.closedRotation, onClose, playSound, resetMovingParts, restoreSupplyTargets, setInteractionState, size.width, vibrate]);
+  }, [camera, hapticsEnabled, lidTuning.closedPosition, lidTuning.closedRotation, onClose, playSound, resetMovingParts, restoreSupplyTargets, setInteractionState, size.width, soundEnabled, vibrate]);
 
   const handleToggle = useCallback(() => {
     if (stateRef.current === 'closed') {
@@ -771,6 +770,19 @@ export function AssetModel({
       handleClose();
     }
   }, [handleClose, handleOpen]);
+
+  useEffect(() => {
+    if (!exportApiRef) return undefined;
+    exportApiRef.current = {
+      exportGlb,
+      openBox: handleOpen,
+      closeBox: handleClose,
+      toggleBox: handleToggle,
+    };
+    return () => {
+      exportApiRef.current = null;
+    };
+  }, [exportApiRef, exportGlb, handleClose, handleOpen, handleToggle]);
 
   const handleSupplyTarget = useCallback((
     event: ThreeEvent<MouseEvent>,
