@@ -3,6 +3,7 @@ import type { ViewerState } from '../scene/SceneCanvas';
 interface LiquidShellProps {
   isExportingModel: boolean;
   isRecording: boolean;
+  isTransformEditorEnabled: boolean;
   lastSupplyTarget: string | null;
   viewerState: ViewerState;
 }
@@ -10,6 +11,7 @@ interface LiquidShellProps {
 export function LiquidShell({
   isExportingModel,
   isRecording,
+  isTransformEditorEnabled,
   lastSupplyTarget,
   viewerState,
 }: LiquidShellProps) {
@@ -18,6 +20,7 @@ export function LiquidShell({
   let message = 'Tap to open';
   if (isExportingModel) message = 'Exporting 3D model…';
   else if (isRecording) message = 'Recording… tap ··· to stop';
+  else if (isTransformEditorEnabled) message = 'Transform mode · click a part · G R S';
   else if (viewerState === 'loading') message = 'Loading…';
   else if (viewerState === 'opening') message = 'Opening…';
   else if (viewerState === 'closing') message = 'Closing…';

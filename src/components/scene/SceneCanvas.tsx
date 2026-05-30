@@ -1,9 +1,12 @@
-import { Suspense, useEffect, useRef, type RefObject } from 'react';
+import { Suspense, useEffect, useRef, useState, type RefObject } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Environment, Center, ContactShadows, AdaptiveDpr, Html, useProgress } from '@react-three/drei';
+import type { Object3D } from 'three';
 import { Lights } from './Lights';
 import { Controls } from './Controls';
 import { AssetModel, type AssetModelHandle, type LidTuning, type SupplyTarget } from './AssetModel';
+import { TransformGizmo } from './TransformGizmo';
+import type { TransformMode, TransformValues } from '../../types/transformEditor';
 import type { ModelExportPose } from '../../utils/export';
 
 export type ViewerState = 'loading' | 'ready' | 'opening' | 'open' | 'closing' | 'closed' | 'error';
@@ -17,12 +20,20 @@ interface SceneCanvasProps {
   rotationEnabled?: boolean;
   soundSrc?: string;
   sceneApiRef?: RefObject<SceneCanvasHandle | null>;
+  transformEditMode?: boolean;
+  transformMode?: TransformMode;
+  transformOverrides?: Record<string, TransformValues>;
+  selectedTransformObject?: Object3D | null;
   onCanvasReady?: (canvas: HTMLCanvasElement) => void;
   onOpen?: () => void;
   onClose?: () => void;
   onSupplyTargetClear?: () => void;
   onSupplyTarget?: (target: SupplyTarget) => void;
   onStateChange?: (state: ViewerState) => void;
+  onTransformSelect?: (id: string, label: string, object: Object3D) => void;
+  onTransformChange?: (id: string, values: TransformValues) => void;
+  onGizmoDraggingChange?: (dragging: boolean) => void;
+  selectedTransformId?: string | null;
 }
 
 function SceneLoader() {
@@ -58,24 +69,37 @@ function SceneContent({
   rotationEnabled,
   soundSrc,
   modelApiRef,
+  transformEditMode,
+  transformMode = 'translate',
+  transformOverrides,
+  selectedTransformObject,
   onOpen,
   onClose,
   onSupplyTargetClear,
   onSupplyTarget,
   onStateChange,
-}: Omit<SceneCanvasProps, 'onCanvasReady' | 'sceneApiRef'> & {
+  onTransformSelect,
+  onTransformChange,
+  onGizmoDraggingChange,
+  selectedTransformId,
+  orbitEnabled,
+}: Omit<SceneCanvasProps, 'onCanvasReady' | 'sceneApiRef' | 'selectedTransformId'> & {
   modelApiRef: RefObject<AssetModelHandle | null>;
+  orbitEnabled: boolean;
+  selectedTransformId?: string | null;
 }) {
   return (
     <>
       <Lights />
-      <Controls />
+      <Controls enabled={orbitEnabled} />
       <Environment preset="city" />
       <Center>
         <AssetModel
           src="/model/ASSET.glb"
           lidTuning={lidTuning}
           rotationEnabled={rotationEnabled}
+          transformEditMode={transformEditMode}
+          transformOverrides={transformOverrides}
           soundSrc={soundSrc}
           exportApiRef={modelApiRef}
           onOpen={onOpen}
@@ -83,8 +107,19 @@ function SceneContent({
           onSupplyTargetClear={onSupplyTargetClear}
           onSupplyTarget={onSupplyTarget}
           onStateChange={onStateChange}
+          onTransformSelect={onTransformSelect}
         />
       </Center>
+      {transformEditMode && selectedTransformId && onTransformChange && onGizmoDraggingChange && (
+        <TransformGizmo
+          object={selectedTransformObject ?? null}
+          mode={transformMode}
+          onDraggingChange={onGizmoDraggingChange}
+          onTransformChange={(values) => {
+            onTransformChange(selectedTransformId, values);
+          }}
+        />
+      )}
       <ContactShadows
         position={[0, -0.55, 0]}
         opacity={0.5}
@@ -102,14 +137,23 @@ export function SceneCanvas({
   rotationEnabled = true,
   soundSrc,
   sceneApiRef,
+  transformEditMode = false,
+  transformMode = 'translate',
+  transformOverrides,
+  selectedTransformObject,
   onCanvasReady,
   onOpen,
   onClose,
   onSupplyTargetClear,
   onSupplyTarget,
   onStateChange,
+  onTransformSelect,
+  onTransformChange,
+  onGizmoDraggingChange,
+  selectedTransformId = null,
 }: SceneCanvasProps) {
   const modelApiRef = useRef<AssetModelHandle | null>(null);
+  const [gizmoDragging, setGizmoDragging] = useState(false);
 
   useEffect(() => {
     if (!sceneApiRef) return undefined;
@@ -128,6 +172,11 @@ export function SceneCanvas({
     };
   }, [sceneApiRef]);
 
+  const handleGizmoDraggingChange = (dragging: boolean) => {
+    setGizmoDragging(dragging);
+    onGizmoDraggingChange?.(dragging);
+  };
+
   return (
     <Canvas
       shadows
@@ -144,11 +193,20 @@ export function SceneCanvas({
           rotationEnabled={rotationEnabled}
           soundSrc={soundSrc}
           modelApiRef={modelApiRef}
+          transformEditMode={transformEditMode}
+          transformMode={transformMode}
+          transformOverrides={transformOverrides}
+          selectedTransformObject={selectedTransformObject}
           onOpen={onOpen}
           onClose={onClose}
           onSupplyTargetClear={onSupplyTargetClear}
           onSupplyTarget={onSupplyTarget}
           onStateChange={onStateChange}
+          onTransformSelect={onTransformSelect}
+          onTransformChange={onTransformChange}
+          onGizmoDraggingChange={handleGizmoDraggingChange}
+          selectedTransformId={selectedTransformId}
+          orbitEnabled={!gizmoDragging}
         />
       </Suspense>
     </Canvas>

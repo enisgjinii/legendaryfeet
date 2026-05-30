@@ -21,6 +21,8 @@ export type ResolveSupplySelectionOptions = {
   maxLift?: number;
   /** Max horizontal slide from the requested start X/Z. */
   maxSlide?: number;
+  /** Keeps “pop forward” selections from sliding back into the box on Z. */
+  minZ?: number;
 };
 
 const tempCenterA = new THREE.Vector3();
@@ -31,10 +33,14 @@ const clampPose = (
   startPose: SupplyRestPose,
   maxLift: number,
   maxSlide: number,
+  minZ?: number,
 ) => {
   position.y = THREE.MathUtils.clamp(position.y, startPose.y - 0.004, startPose.y + maxLift);
   position.x = THREE.MathUtils.clamp(position.x, startPose.x - maxSlide, startPose.x + maxSlide);
   position.z = THREE.MathUtils.clamp(position.z, startPose.z - maxSlide, startPose.z + maxSlide);
+  if (minZ !== undefined) {
+    position.z = Math.max(position.z, minZ);
+  }
 };
 
 const getOverlap = (a: THREE.Box3, b: THREE.Box3) => {
@@ -52,6 +58,8 @@ const computeSeparationChoices = (
   otherBox: THREE.Box3,
   clearance: number,
   allowVertical: boolean,
+  position: THREE.Vector3,
+  minZ?: number,
 ): SeparationChoice[] => {
   const overlap = getOverlap(selectedBox, otherBox);
   if (!overlap) return [];
@@ -61,12 +69,17 @@ const computeSeparationChoices = (
 
   const choices: SeparationChoice[] = [];
 
+  const addZChoice = (delta: number, cost: number) => {
+    if (minZ !== undefined && position.z + delta < minZ) return;
+    choices.push({ axis: 'z', delta, cost });
+  };
+
   if (tempCenterA.z >= tempCenterB.z) {
-    choices.push({ axis: 'z', delta: overlap.z + clearance, cost: overlap.z * 0.78 });
-    choices.push({ axis: 'z', delta: -(overlap.z + clearance), cost: overlap.z * 0.92 });
+    addZChoice(overlap.z + clearance, overlap.z * 0.78);
+    addZChoice(-(overlap.z + clearance), overlap.z * 0.92);
   } else {
-    choices.push({ axis: 'z', delta: -(overlap.z + clearance), cost: overlap.z * 0.88 });
-    choices.push({ axis: 'z', delta: overlap.z + clearance, cost: overlap.z * 0.98 });
+    addZChoice(-(overlap.z + clearance), overlap.z * 0.88);
+    addZChoice(overlap.z + clearance, overlap.z * 0.98);
   }
 
   const xDelta = tempCenterA.x >= tempCenterB.x
@@ -110,8 +123,12 @@ const resolvePass = (
     maxIterations,
     maxLift,
     maxSlide,
+    minZ,
     allowVertical,
-  }: Required<ResolveSupplySelectionOptions> & { allowVertical: boolean },
+  }: Required<Omit<ResolveSupplySelectionOptions, 'minZ'>> & {
+    minZ?: number;
+    allowVertical: boolean;
+  },
 ) => {
   for (let iteration = 0; iteration < maxIterations; iteration += 1) {
     updateWorldBounds(selectedObject, root, selectedBounds, clearance);
@@ -127,11 +144,13 @@ const resolvePass = (
         neighborBounds,
         clearance,
         allowVertical,
+        position,
+        minZ,
       )[0];
       if (!bestChoice) continue;
 
       applySeparation(position, bestChoice);
-      clampPose(position, startPose, maxLift, maxSlide);
+      clampPose(position, startPose, maxLift, maxSlide, minZ);
       selectedObject.position.copy(position);
       resolvedStep = true;
       break;
@@ -151,9 +170,10 @@ export const resolveSupplySelectionPose = (
     maxIterations = 14,
     maxLift = 0.028,
     maxSlide = 0.07,
+    minZ,
   }: ResolveSupplySelectionOptions = {},
 ): SupplyRestPose => {
-  const options = { clearance, maxIterations, maxLift, maxSlide };
+  const options = { clearance, maxIterations, maxLift, maxSlide, minZ };
   const position = new THREE.Vector3(startPose.x, startPose.y, startPose.z);
   const selectedBounds = new THREE.Box3();
   const neighborBounds = new THREE.Box3();
@@ -183,7 +203,7 @@ export const resolveSupplySelectionPose = (
     { ...options, maxIterations: 4, allowVertical: true },
   );
 
-  clampPose(position, startPose, maxLift, maxSlide);
+  clampPose(position, startPose, maxLift, maxSlide, minZ);
   selectedObject.position.copy(position);
   root.updateMatrixWorld(true);
 
