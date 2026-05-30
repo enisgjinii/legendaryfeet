@@ -7,6 +7,12 @@ import { useSound } from '../../hooks/useSound';
 import { useVibration } from '../../hooks/useVibration';
 import { exportObjectAsGlb, type ModelExportPose } from '../../utils/export';
 import { resolveSupplySelectionPose } from '../../utils/supplyCollision';
+import {
+  applyStaticPartPoses,
+  CLOSED_STATIC_PART_POSES,
+  getOpenStaticPartPoses,
+  tweenStaticPartPoses,
+} from './partPoses';
 import type { ViewerState } from './SceneCanvas';
 import { DEFAULT_LID_TUNING } from './lidTuning';
 
@@ -188,30 +194,6 @@ const SUPPLY_NEIGHBOR_IDS: Partial<Record<SupplyTargetId, SupplyTargetId[]>> = {
 
 type LidSupplyId = 'watercolor' | 'plasticGlass' | 'paintBrush' | 'coloredPencils' | 'sharpener' | 'ruler';
 
-const CLOSED_HINGE_LOCK_LEFT = {
-  position: [-0.1373, 0.2277, -0.001] as [number, number, number],
-  rotation: [3.237586, 0, 3.141593] as [number, number, number],
-  scale: [1, 1, 1] as [number, number, number],
-};
-
-const CLOSED_HINGE_LOCK_RIGHT = {
-  position: [0.1373, 0.2277, -0.001] as [number, number, number],
-  rotation: [3.237586, 0, 3.141593] as [number, number, number],
-  scale: [1, 1, 1] as [number, number, number],
-};
-
-const CLOSED_BOTTOM_HINGE_LEFT = {
-  position: [-0.1361, 0.0211, -0.113] as [number, number, number],
-  rotation: [1.570796, 0, -0.028142] as [number, number, number],
-  scale: [1, 1, 1] as [number, number, number],
-};
-
-const CLOSED_BOTTOM_HINGE_RIGHT = {
-  position: [0.1361, 0.0211, -0.113] as [number, number, number],
-  rotation: [1.570796, 0, 0.028142] as [number, number, number],
-  scale: [1, 1, 1] as [number, number, number],
-};
-
 const LID_SUPPLY_OPEN_OFFSETS: Record<LidSupplyId, { y: number; z: number; rotZ: number }> = {
   watercolor: { y: 0.014, z: 0.018, rotZ: 0 },
   plasticGlass: { y: 0.0165, z: 0.02, rotZ: 0 },
@@ -287,6 +269,10 @@ export function AssetModel({
   const lidAssemblyRef = useRef<THREE.Group>(null!);
   const latchLeftRef = useRef<THREE.Mesh>(null!);
   const latchRightRef = useRef<THREE.Mesh>(null!);
+  const bottomHingeLeftRef = useRef<THREE.Mesh>(null!);
+  const bottomHingeRightRef = useRef<THREE.Mesh>(null!);
+  const hingeLockLeftRef = useRef<THREE.Mesh>(null!);
+  const hingeLockRightRef = useRef<THREE.Mesh>(null!);
   const crayonsRef = useRef<THREE.Mesh>(null!);
   const oilPastelsRef = useRef<THREE.Mesh>(null!);
   const markersRef = useRef<THREE.Mesh>(null!);
@@ -339,6 +325,31 @@ export function AssetModel({
     handleHingeRight: relativeTo(POS.handleHingeRight, lidTuning.hingePosition),
     handleGrip: relativeTo(POS.handleGrip, lidTuning.hingePosition),
   }), [lidTuning.hingePosition, relativeTo]);
+
+  const openStaticPartPoses = useMemo(
+    () => getOpenStaticPartPoses({
+      bottomHingeLeft: POS.bottomHingeLeft,
+      bottomHingeRight: POS.bottomHingeRight,
+      hingeLockLeft: lidRelPos.hingeLockLeft,
+      hingeLockRight: lidRelPos.hingeLockRight,
+    }),
+    [lidRelPos.hingeLockLeft, lidRelPos.hingeLockRight],
+  );
+
+  const getStaticPartObjects = useCallback(() => ({
+    bottomHingeLeft: bottomHingeLeftRef.current,
+    bottomHingeRight: bottomHingeRightRef.current,
+    hingeLockLeft: hingeLockLeftRef.current,
+    hingeLockRight: hingeLockRightRef.current,
+  }), []);
+
+  const applyClosedStaticPartPoses = useCallback(() => {
+    applyStaticPartPoses(getStaticPartObjects(), CLOSED_STATIC_PART_POSES);
+  }, [getStaticPartObjects]);
+
+  const applyOpenStaticPartPoses = useCallback(() => {
+    applyStaticPartPoses(getStaticPartObjects(), openStaticPartPoses);
+  }, [getStaticPartObjects, openStaticPartPoses]);
 
   const { play: playSound } = useSound(soundSrc);
   const { vibrate } = useVibration([60, 40, 90]);
@@ -402,7 +413,8 @@ export function AssetModel({
     sharpenerRef.current.rotation.set(0, 0, 0);
     rulerRef.current.position.set(...lidRelPos.ruler);
     rulerRef.current.rotation.set(0, 0, 0);
-  }, [lidRelPos, lidTuning.closedPosition, lidTuning.closedRotation]);
+    applyClosedStaticPartPoses();
+  }, [applyClosedStaticPartPoses, lidRelPos, lidTuning.closedPosition, lidTuning.closedRotation]);
 
   const applyClosedExportPose = useCallback(() => {
     resetMovingParts();
@@ -438,10 +450,12 @@ export function AssetModel({
       ref.current.rotation.set(0, 0, offset.rotZ);
     });
 
+    applyOpenStaticPartPoses();
+
     groupRef.current.rotation.set(OPEN_ROOT_ROTATION.x, OPEN_ROOT_ROTATION.y, OPEN_ROOT_ROTATION.z);
     groupRef.current.position.set(0, 0.08, 0);
     groupRef.current.scale.set(1, 1, 1);
-  }, [lidRelPos, lidTuning.hingePosition, lidTuning.openRotation, resetMovingParts]);
+  }, [applyOpenStaticPartPoses, lidRelPos, lidTuning.hingePosition, lidTuning.openRotation, resetMovingParts]);
 
   const exportGlb = useCallback(async (pose: ModelExportPose) => {
     masterTlRef.current?.kill();
@@ -462,10 +476,18 @@ export function AssetModel({
       rulerRef,
     ];
 
+    const staticPartRefs = [
+      bottomHingeLeftRef,
+      bottomHingeRightRef,
+      hingeLockLeftRef,
+      hingeLockRightRef,
+    ];
+
     const snapshots = {
       group: snapshotObject(groupRef.current),
       lid: snapshotObject(lidAssemblyRef.current),
       latches: [snapshotObject(latchLeftRef.current), snapshotObject(latchRightRef.current)],
+      staticParts: staticPartRefs.map((ref) => snapshotObject(ref.current)),
       supplies: supplyRefs.map((ref) => snapshotObject(ref.current)),
     };
 
@@ -483,6 +505,9 @@ export function AssetModel({
       restoreObject(lidAssemblyRef.current, snapshots.lid);
       restoreObject(latchLeftRef.current, snapshots.latches[0]!);
       restoreObject(latchRightRef.current, snapshots.latches[1]!);
+      staticPartRefs.forEach((ref, index) => {
+        restoreObject(ref.current, snapshots.staticParts[index]!);
+      });
       supplyRefs.forEach((ref, index) => {
         restoreObject(ref.current, snapshots.supplies[index]!);
       });
@@ -578,6 +603,8 @@ export function AssetModel({
       duration: 0.82,
       ease: 'power3.inOut',
     }, '<');
+
+    tweenStaticPartPoses(tl, getStaticPartObjects(), openStaticPartPoses, '<');
 
     tl.to(groupRef.current.rotation, {
       x: OPEN_ROOT_ROTATION.x,
@@ -684,7 +711,7 @@ export function AssetModel({
 
     masterTlRef.current = tl;
     tl.play(0);
-  }, [camera, hapticsEnabled, lidRelPos, lidTuning.hingePosition, lidTuning.openRotation, onOpen, playSound, setInteractionState, size.width, soundEnabled, vibrate]);
+  }, [camera, getStaticPartObjects, hapticsEnabled, lidRelPos, lidTuning.hingePosition, lidTuning.openRotation, onOpen, openStaticPartPoses, playSound, setInteractionState, size.width, soundEnabled, vibrate]);
 
   const handleClose = useCallback(() => {
     if (stateRef.current !== 'open') return;
@@ -726,6 +753,8 @@ export function AssetModel({
       ease: 'power3.inOut',
     }, '<');
 
+    tweenStaticPartPoses(tl, getStaticPartObjects(), CLOSED_STATIC_PART_POSES, '<');
+
     tl.to(groupRef.current.scale, {
       x: baseScale,
       y: baseScale,
@@ -758,7 +787,7 @@ export function AssetModel({
 
     masterTlRef.current = tl;
     tl.play(0);
-  }, [camera, hapticsEnabled, lidTuning.closedPosition, lidTuning.closedRotation, onClose, playSound, resetMovingParts, restoreSupplyTargets, setInteractionState, size.width, soundEnabled, vibrate]);
+  }, [camera, getStaticPartObjects, hapticsEnabled, lidTuning.closedPosition, lidTuning.closedRotation, onClose, playSound, resetMovingParts, restoreSupplyTargets, setInteractionState, size.width, soundEnabled, vibrate]);
 
   const handleToggle = useCallback(() => {
     if (stateRef.current === 'closed') {
@@ -926,18 +955,20 @@ export function AssetModel({
         onClick={(event) => handleSupplyTarget(event, 'tray', 'Tray')}
       />
       <ModelMesh
+        ref={bottomHingeLeftRef}
         mesh={nodes.Botton_hinge_Left}
         material={materials.Hinge_Latch}
-        position={CLOSED_BOTTOM_HINGE_LEFT.position}
-        rotation={CLOSED_BOTTOM_HINGE_LEFT.rotation}
-        scale={CLOSED_BOTTOM_HINGE_LEFT.scale}
+        position={CLOSED_STATIC_PART_POSES.bottomHingeLeft.position}
+        rotation={CLOSED_STATIC_PART_POSES.bottomHingeLeft.rotation}
+        scale={CLOSED_STATIC_PART_POSES.bottomHingeLeft.scale}
       />
       <ModelMesh
+        ref={bottomHingeRightRef}
         mesh={nodes.Botton_hinge_Right}
         material={materials.Hinge_Latch}
-        position={CLOSED_BOTTOM_HINGE_RIGHT.position}
-        rotation={CLOSED_BOTTOM_HINGE_RIGHT.rotation}
-        scale={CLOSED_BOTTOM_HINGE_RIGHT.scale}
+        position={CLOSED_STATIC_PART_POSES.bottomHingeRight.position}
+        rotation={CLOSED_STATIC_PART_POSES.bottomHingeRight.rotation}
+        scale={CLOSED_STATIC_PART_POSES.bottomHingeRight.scale}
       />
 
       <ModelMesh
@@ -998,18 +1029,20 @@ export function AssetModel({
         <ModelMesh mesh={nodes.Hinge_left} material={materials.Hinge_Latch} position={lidRelPos.hingeLeft} />
         <ModelMesh mesh={nodes.Hinge_Right} material={materials.Hinge_Latch} position={lidRelPos.hingeRight} />
         <ModelMesh
+          ref={hingeLockLeftRef}
           mesh={nodes.Hinge_Lock_left}
           material={materials.Hinge_Latch}
-          position={CLOSED_HINGE_LOCK_LEFT.position}
-          rotation={CLOSED_HINGE_LOCK_LEFT.rotation}
-          scale={CLOSED_HINGE_LOCK_LEFT.scale}
+          position={CLOSED_STATIC_PART_POSES.hingeLockLeft.position}
+          rotation={CLOSED_STATIC_PART_POSES.hingeLockLeft.rotation}
+          scale={CLOSED_STATIC_PART_POSES.hingeLockLeft.scale}
         />
         <ModelMesh
+          ref={hingeLockRightRef}
           mesh={nodes.Hinge_Lock_right}
           material={materials.Hinge_Latch}
-          position={CLOSED_HINGE_LOCK_RIGHT.position}
-          rotation={CLOSED_HINGE_LOCK_RIGHT.rotation}
-          scale={CLOSED_HINGE_LOCK_RIGHT.scale}
+          position={CLOSED_STATIC_PART_POSES.hingeLockRight.position}
+          rotation={CLOSED_STATIC_PART_POSES.hingeLockRight.rotation}
+          scale={CLOSED_STATIC_PART_POSES.hingeLockRight.scale}
         />
         <ModelMesh mesh={nodes.Handle_connection_left} material={materials.Hinge_Latch} position={lidRelPos.handleConnectionLeft} />
         <ModelMesh mesh={nodes.Handle_connection_Right} material={materials.Hinge_Latch} position={lidRelPos.handleConnectionRight} />
