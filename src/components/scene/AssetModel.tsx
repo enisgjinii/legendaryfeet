@@ -512,6 +512,20 @@ export function AssetModel({
     }
   }, [applyClosedExportPose, applyOpenExportPose]);
 
+  const getClosedSupplyTargets = useCallback((): SupplyHoverTarget[] => [
+    { id: 'crayons', object: crayonsRef.current, restingX: POS.crayons[0], restingY: POS.crayons[1], restingZ: POS.crayons[2] },
+    { id: 'oilPastels', object: oilPastelsRef.current, restingX: POS.oilPastels[0], restingY: POS.oilPastels[1], restingZ: POS.oilPastels[2] },
+    { id: 'markers', object: markersRef.current, restingX: POS.markers[0], restingY: POS.markers[1], restingZ: POS.markers[2] },
+    { id: 'glue', object: glueRef.current, restingX: POS.glue[0], restingY: POS.glue[1], restingZ: POS.glue[2] },
+    { id: 'eraser', object: eraserRef.current, restingX: POS.eraser[0], restingY: POS.eraser[1], restingZ: POS.eraser[2] },
+    { id: 'paperClips', object: paperClipsRef.current, restingX: POS.paperClips[0], restingY: POS.paperClips[1], restingZ: POS.paperClips[2] },
+    { id: 'watercolor', object: waterSetGroupRef.current, restingX: lidRelPos.plasticGlass[0], restingY: lidRelPos.plasticGlass[1], restingZ: lidRelPos.plasticGlass[2] },
+    { id: 'paintBrush', object: paintBrushRef.current, restingX: lidRelPos.paintBrush[0], restingY: lidRelPos.paintBrush[1], restingZ: lidRelPos.paintBrush[2] },
+    { id: 'coloredPencils', object: coloredPencilsRef.current, restingX: lidRelPos.coloredPencils[0], restingY: lidRelPos.coloredPencils[1], restingZ: lidRelPos.coloredPencils[2] },
+    { id: 'sharpener', object: sharpenerRef.current, restingX: lidRelPos.sharpener[0], restingY: lidRelPos.sharpener[1], restingZ: lidRelPos.sharpener[2] },
+    { id: 'ruler', object: rulerRef.current, restingX: lidRelPos.ruler[0], restingY: lidRelPos.ruler[1], restingZ: lidRelPos.ruler[2] },
+  ], [lidRelPos]);
+
   const getSupplyTargets = useCallback((): SupplyHoverTarget[] => [
     { id: 'crayons', object: crayonsRef.current, restingX: POS.crayons[0], restingY: POS.crayons[1] + 0.03, restingZ: POS.crayons[2] + 0.035 },
     { id: 'oilPastels', object: oilPastelsRef.current, restingX: POS.oilPastels[0], restingY: POS.oilPastels[1] + 0.026, restingZ: POS.oilPastels[2] + 0.03 },
@@ -529,8 +543,10 @@ export function AssetModel({
   const restoreSupplyTargets = useCallback((
     timeline: gsap.core.Timeline,
     position = 0,
+    mode: 'open' | 'closed' = 'open',
   ) => {
-    const supplyTargets = getSupplyTargets();
+    const supplyTargets = mode === 'closed' ? getClosedSupplyTargets() : getSupplyTargets();
+    const duration = mode === 'closed' ? 0.72 : 0.32;
 
     timeline.to(
       supplyTargets.map((target) => target.object.position),
@@ -538,16 +554,39 @@ export function AssetModel({
         x: (index) => supplyTargets[index]?.restingX ?? 0,
         y: (index) => supplyTargets[index]?.restingY ?? 0,
         z: (index) => supplyTargets[index]?.restingZ ?? 0,
-        duration: 0.32,
-        ease: 'power3.out',
+        duration,
+        ease: 'power3.inOut',
         overwrite: 'auto',
       },
       position,
     );
-  }, [getSupplyTargets]);
+
+    if (mode === 'closed') {
+      timeline.to(
+        supplyTargets.map((target) => target.object.rotation),
+        {
+          x: 0,
+          y: 0,
+          z: 0,
+          duration,
+          ease: 'power3.inOut',
+          overwrite: 'auto',
+        },
+        position,
+      );
+    }
+  }, [getClosedSupplyTargets, getSupplyTargets]);
+
+  const finalizeClosedState = useCallback(() => {
+    resetMovingParts();
+    idleActive.current = true;
+    setInteractionState('closed');
+  }, [resetMovingParts, setInteractionState]);
 
   useEffect(() => {
-    resetMovingParts();
+    if (stateRef.current === 'closed') {
+      resetMovingParts();
+    }
   }, [resetMovingParts]);
 
   useEffect(() => {
@@ -558,6 +597,7 @@ export function AssetModel({
     if (stateRef.current !== 'closed') return;
 
     setSelectedSupplyTargetId(null);
+    onSupplyTargetClear?.();
     setInteractionState('opening');
     idleActive.current = false;
     if (soundEnabled) playSound();
@@ -565,6 +605,7 @@ export function AssetModel({
     onOpen?.();
 
     masterTlRef.current?.kill();
+    selectedSupplyTweenRef.current?.kill();
 
     const isMobile = size.width < 600;
     const targetScale = isMobile ? 3.35 : 4.75;
@@ -706,12 +747,13 @@ export function AssetModel({
 
     masterTlRef.current = tl;
     tl.play(0);
-  }, [camera, getStaticPartObjects, hapticsEnabled, lidRelPos, lidTuning.hingePosition, lidTuning.openRotation, onOpen, openStaticPartPoses, playSound, setInteractionState, size.width, soundEnabled, vibrate]);
+  }, [camera, getStaticPartObjects, hapticsEnabled, lidRelPos, lidTuning.hingePosition, lidTuning.openRotation, onOpen, onSupplyTargetClear, openStaticPartPoses, playSound, setInteractionState, size.width, soundEnabled, vibrate]);
 
   const handleClose = useCallback(() => {
     if (stateRef.current !== 'open') return;
 
     setSelectedSupplyTargetId(null);
+    onSupplyTargetClear?.();
     setInteractionState('closing');
     if (soundEnabled) playSound();
     if (hapticsEnabled) vibrate();
@@ -725,14 +767,11 @@ export function AssetModel({
     const tl = gsap.timeline({
       paused: true,
       defaults: { overwrite: 'auto' },
-      onComplete: () => {
-        resetMovingParts();
-        setInteractionState('closed');
-        idleActive.current = true;
-      },
+      onComplete: finalizeClosedState,
+      onInterrupt: finalizeClosedState,
     });
 
-    restoreSupplyTargets(tl, 0);
+    restoreSupplyTargets(tl, 0, 'closed');
 
     tl.to(lidAssemblyRef.current.rotation, {
       x: lidTuning.closedRotation,
@@ -782,7 +821,7 @@ export function AssetModel({
 
     masterTlRef.current = tl;
     tl.play(0);
-  }, [camera, getStaticPartObjects, hapticsEnabled, lidTuning.closedPosition, lidTuning.closedRotation, onClose, playSound, resetMovingParts, restoreSupplyTargets, setInteractionState, size.width, soundEnabled, vibrate]);
+  }, [camera, finalizeClosedState, getStaticPartObjects, hapticsEnabled, lidTuning.closedPosition, lidTuning.closedRotation, onClose, onSupplyTargetClear, playSound, restoreSupplyTargets, setInteractionState, size.width, soundEnabled, vibrate]);
 
   const handleToggle = useCallback(() => {
     if (stateRef.current === 'closed') {
@@ -829,9 +868,11 @@ export function AssetModel({
   }, [handleToggle, onSupplyTarget, onSupplyTargetClear]);
 
   useEffect(() => {
-    if (stateRef.current !== 'open') return;
-
     selectedSupplyTweenRef.current?.kill();
+
+    if (stateRef.current !== 'open') {
+      return;
+    }
 
     const supplyTargets = getSupplyTargets();
     const selectedTarget = supplyTargets.find((target) => target.id === selectedSupplyTargetId);
