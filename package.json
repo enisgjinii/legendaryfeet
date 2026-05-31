@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "polish:model": "node scripts/polish-asset-glb.mjs",
+    "polish:markers": "node scripts/polish-markers-spacing.mjs",
+    "capture:revision-shots": "node scripts/capture-revision-screenshots.mjs",
+    "pdf:revision": "node docs/delivery/generate-revision-pdf-runner.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

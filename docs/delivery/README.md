@@ -6,6 +6,7 @@ Fiverr delivery documents for **legendaryfeet** (client) — prepared by **Enis 
 
 | File | Description |
 |------|-------------|
+| **`Painter-Pals-Revision-Delivery.pdf`** | **Revision pass for legendaryfeet** — 8 pages, client brief + checklist + live screenshots |
 | **`Legendary-Feet-Delivery-Report.pdf`** | Main client handoff PDF — **14 pages**, print-optimized (send this on Fiverr) |
 | `client-delivery.html` | Source HTML (editable; print to PDF from browser) |
 | `assets/` | Screenshots and logo used in the report |
@@ -19,11 +20,20 @@ Fiverr delivery documents for **legendaryfeet** (client) — prepared by **Enis 
 
 ## Regenerate PDF
 
+**Original delivery:**
 ```bash
 cd docs/delivery
 npm install --no-save puppeteer@24   # first time only
 node generate-pdf-runner.mjs
 ```
+
+**Revision delivery (presentation polish):**
+```bash
+cd docs/delivery
+node generate-revision-pdf-runner.mjs
+```
+
+Screenshots for the revision PDF live in `assets/revisions/` (refresh with `node ../../scripts/capture-revision-screenshots.mjs` while `npm run dev` is running).
 
 Or open `client-delivery.html` in Chrome → **Print → Save as PDF**.
 

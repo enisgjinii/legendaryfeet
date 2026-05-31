@@ -140,9 +140,9 @@ const POS = {
   bottomHingeLeft: [-0.13609696924686432, 0.01813346892595291, -0.11571620404720306],
   bottomHingeRight: [0.13605478405952454, 0.01813346892595291, -0.11571620404720306],
   coloredPencils: [0.016118846833705902, 0.0842912495136261, -0.12141828238964081],
-  crayons: [0.00014540180563926697, 0.012841472402215004, -0.06387462466955185],
-  eraser: [0.1424666792154312, 0.01226116344332695, 0.05460464581847191],
-  glue: [0.16171620786190033, 0.010603824630379677, 0.056829240173101425],
+  crayons: [0, 0.012841472402215004, -0.0625],
+  eraser: [0.141, 0.01226116344332695, 0.054],
+  glue: [0.159, 0.010603824630379677, 0.056],
   handleConnectionLeft: [-0.04865485429763794, 0.2432549148797989, -0.12151011824607849],
   handleConnectionRight: [0.03401178866624832, 0.2432549148797989, -0.12151011824607849],
   handleGrip: [0.010178599506616592, 0.25195035338401794, -0.12147350609302521],
@@ -157,12 +157,12 @@ const POS = {
   latchRight: [0.13638709485530853, 0.009978469461202621, 0.11469803750514984],
   latchRightLock: [0.13638709485530853, 0.009978469461202621, 0.11145877838134766],
   lid: [-0.14382804930210114, 0.018139474093914032, -0.11303006857633591],
-  markers: [-0.021206889301538467, 0.012290030717849731, 0.06371377408504486],
-  oilPastels: [-0.00010428018867969513, 0.012841496616601944, -0.0006813008803874254],
+  markers: [-0.02, 0.012290030717849731, 0.0625],
+  oilPastels: [0, 0.012841496616601944, 0],
   paintBrush: [0.0882902592420578, 0.18838585913181305, -0.12141832709312439],
-  paperClips: [0.1525919884443283, 0.01194745022803545, 0.09347425401210785],
+  paperClips: [0.151, 0.01194745022803545, 0.091],
   plasticGlass: [-0.0705350711941719, 0.18854157626628876, -0.11831890046596527],
-  ruler: [-0.15669173002243042, 0.10507603734731674, -0.1204434335231781],
+  ruler: [-0.15669173002243042, 0.1025, -0.1204434335231781],
   sharpener: [-0.15927281975746155, 0.2074076235294342, -0.12019999325275421],
   trayOne: [0, 0.1308785080909729, -0.12172666192054749],
   trayTwo: [0.0000652167946100235, 0.012194788083434105, -0.0038500167429447174],
@@ -175,8 +175,12 @@ const WATER_SET_CHILD_OFFSET: [number, number, number] = [
   POS.waterColor[2] - POS.plasticGlass[2],
 ];
 
-const CLOSED_ROOT_ROTATION = { x: -0.18, y: 0.06, z: 0 };
-const OPEN_ROOT_ROTATION = { x: 0.12, y: Math.PI * 0.14, z: 0 };
+/** Level closed hero pose — slight Y turn only so the shadow footprint stays aligned. */
+const CLOSED_ROOT_ROTATION = { x: 0, y: 0.06, z: 0 };
+const OPEN_ROOT_ROTATION = { x: 0, y: Math.PI * 0.11, z: 0 };
+const CLOSED_IDLE_YAW_SPEED = 0.1;
+const OPEN_SUPPLY_LIFT = 0.028;
+const OPEN_SUPPLY_FORWARD = 0.032;
 const SELECTED_SUPPLY_LIFT = 0.012;
 const SELECTED_SUPPLY_FORWARD_OFFSET = 0.036;
 const SUPPLY_COLLISION_CLEARANCE = 0.01;
@@ -198,12 +202,12 @@ const SUPPLY_NEIGHBOR_IDS: Partial<Record<SupplyTargetId, SupplyTargetId[]>> = {
 
 type LidSupplyId = 'watercolor' | 'paintBrush' | 'coloredPencils' | 'sharpener' | 'ruler';
 
-const LID_SUPPLY_OPEN_OFFSETS: Record<LidSupplyId, { y: number; z: number; rotZ: number }> = {
-  watercolor: { y: 0.0165, z: 0.02, rotZ: 0 },
-  paintBrush: { y: 0.019, z: 0.022, rotZ: 0.018 },
-  coloredPencils: { y: 0.019, z: 0.022, rotZ: 0.018 },
-  sharpener: { y: 0.024, z: 0.026, rotZ: 0 },
-  ruler: { y: 0.0265, z: 0.028, rotZ: 0 },
+const LID_SUPPLY_OPEN_OFFSETS: Record<LidSupplyId, { y: number; z: number }> = {
+  watercolor: { y: 0.0165, z: 0.02 },
+  paintBrush: { y: 0.019, z: 0.022 },
+  coloredPencils: { y: 0.019, z: 0.022 },
+  sharpener: { y: 0.024, z: 0.026 },
+  ruler: { y: 0.024, z: 0.026 },
 };
 
 const getLidOpenResting = (
@@ -213,6 +217,12 @@ const getLidOpenResting = (
   restingX: rel[0],
   restingY: rel[1] + LID_SUPPLY_OPEN_OFFSETS[id].y,
   restingZ: rel[2] + LID_SUPPLY_OPEN_OFFSETS[id].z,
+});
+
+const getBottomOpenResting = (pos: [number, number, number]) => ({
+  restingX: pos[0],
+  restingY: pos[1] + OPEN_SUPPLY_LIFT,
+  restingZ: pos[2] + OPEN_SUPPLY_FORWARD,
 });
 
 type ObjectSnapshot = {
@@ -300,6 +310,16 @@ export function AssetModel({
 
   const { nodes, materials } = useGLTF(src) as unknown as GLTFResult;
   const { camera, size } = useThree();
+
+  useEffect(() => {
+    Object.values(materials).forEach((material) => {
+      if (!(material instanceof THREE.MeshStandardMaterial)) return;
+      material.envMapIntensity = 1.2;
+      material.roughness = Math.min(material.roughness, 0.68);
+      material.metalness = Math.min(material.metalness, 0.12);
+      material.needsUpdate = true;
+    });
+  }, [materials]);
   const relativeTo = useCallback((
     position: [number, number, number],
     pivot: [number, number, number],
@@ -427,12 +447,15 @@ export function AssetModel({
     lidAssemblyRef.current.rotation.set(lidTuning.openRotation, 0, 0);
     lidAssemblyRef.current.position.set(...lidTuning.hingePosition);
 
-    crayonsRef.current.position.set(POS.crayons[0], POS.crayons[1] + 0.03, POS.crayons[2] + 0.035);
-    markersRef.current.position.set(POS.markers[0], POS.markers[1] + 0.036, POS.markers[2] + 0.04);
-    oilPastelsRef.current.position.set(POS.oilPastels[0], POS.oilPastels[1] + 0.026, POS.oilPastels[2] + 0.03);
-    glueRef.current.position.set(POS.glue[0], POS.glue[1] + 0.025, POS.glue[2] + 0.024);
-    eraserRef.current.position.set(POS.eraser[0], POS.eraser[1] + 0.031, POS.eraser[2] + 0.028);
-    paperClipsRef.current.position.set(POS.paperClips[0], POS.paperClips[1] + 0.037, POS.paperClips[2] + 0.032);
+    const crayonsOpen = getBottomOpenResting(POS.crayons);
+    const markersOpen = getBottomOpenResting(POS.markers);
+    const oilOpen = getBottomOpenResting(POS.oilPastels);
+    crayonsRef.current.position.set(crayonsOpen.restingX, crayonsOpen.restingY, crayonsOpen.restingZ);
+    markersRef.current.position.set(markersOpen.restingX, markersOpen.restingY, markersOpen.restingZ);
+    oilPastelsRef.current.position.set(oilOpen.restingX, oilOpen.restingY, oilOpen.restingZ);
+    glueRef.current.position.set(POS.glue[0], POS.glue[1] + OPEN_SUPPLY_LIFT, POS.glue[2] + OPEN_SUPPLY_FORWARD);
+    eraserRef.current.position.set(POS.eraser[0], POS.eraser[1] + OPEN_SUPPLY_LIFT, POS.eraser[2] + OPEN_SUPPLY_FORWARD);
+    paperClipsRef.current.position.set(POS.paperClips[0], POS.paperClips[1] + OPEN_SUPPLY_LIFT, POS.paperClips[2] + OPEN_SUPPLY_FORWARD);
 
     const openLidItems: Array<{ ref: RefObject<THREE.Object3D>; id: LidSupplyId; rel: [number, number, number] }> = [
       { ref: waterSetGroupRef, id: 'watercolor', rel: lidRelPos.plasticGlass },
@@ -445,7 +468,7 @@ export function AssetModel({
     openLidItems.forEach(({ ref, id, rel }) => {
       const offset = LID_SUPPLY_OPEN_OFFSETS[id];
       ref.current.position.set(rel[0], rel[1] + offset.y, rel[2] + offset.z);
-      ref.current.rotation.set(0, 0, offset.rotZ);
+      ref.current.rotation.set(0, 0, 0);
     });
 
     applyOpenStaticPartPoses();
@@ -527,12 +550,12 @@ export function AssetModel({
   ], [lidRelPos]);
 
   const getSupplyTargets = useCallback((): SupplyHoverTarget[] => [
-    { id: 'crayons', object: crayonsRef.current, restingX: POS.crayons[0], restingY: POS.crayons[1] + 0.03, restingZ: POS.crayons[2] + 0.035 },
-    { id: 'oilPastels', object: oilPastelsRef.current, restingX: POS.oilPastels[0], restingY: POS.oilPastels[1] + 0.026, restingZ: POS.oilPastels[2] + 0.03 },
-    { id: 'markers', object: markersRef.current, restingX: POS.markers[0], restingY: POS.markers[1] + 0.036, restingZ: POS.markers[2] + 0.04 },
-    { id: 'glue', object: glueRef.current, restingX: POS.glue[0], restingY: POS.glue[1] + 0.025, restingZ: POS.glue[2] + 0.024 },
-    { id: 'eraser', object: eraserRef.current, restingX: POS.eraser[0], restingY: POS.eraser[1] + 0.031, restingZ: POS.eraser[2] + 0.028 },
-    { id: 'paperClips', object: paperClipsRef.current, restingX: POS.paperClips[0], restingY: POS.paperClips[1] + 0.037, restingZ: POS.paperClips[2] + 0.032 },
+    { id: 'crayons', object: crayonsRef.current, ...getBottomOpenResting(POS.crayons) },
+    { id: 'oilPastels', object: oilPastelsRef.current, ...getBottomOpenResting(POS.oilPastels) },
+    { id: 'markers', object: markersRef.current, ...getBottomOpenResting(POS.markers) },
+    { id: 'glue', object: glueRef.current, restingX: POS.glue[0], restingY: POS.glue[1] + OPEN_SUPPLY_LIFT, restingZ: POS.glue[2] + OPEN_SUPPLY_FORWARD },
+    { id: 'eraser', object: eraserRef.current, restingX: POS.eraser[0], restingY: POS.eraser[1] + OPEN_SUPPLY_LIFT, restingZ: POS.eraser[2] + OPEN_SUPPLY_FORWARD },
+    { id: 'paperClips', object: paperClipsRef.current, restingX: POS.paperClips[0], restingY: POS.paperClips[1] + OPEN_SUPPLY_LIFT, restingZ: POS.paperClips[2] + OPEN_SUPPLY_FORWARD },
     { id: 'watercolor', object: waterSetGroupRef.current, ...getLidOpenResting('watercolor', lidRelPos.plasticGlass) },
     { id: 'paintBrush', object: paintBrushRef.current, ...getLidOpenResting('paintBrush', lidRelPos.paintBrush) },
     { id: 'coloredPencils', object: coloredPencilsRef.current, ...getLidOpenResting('coloredPencils', lidRelPos.coloredPencils) },
@@ -673,34 +696,38 @@ export function AssetModel({
       ease: 'power2.inOut',
     }, '<');
 
+    const crayonsOpen = getBottomOpenResting(POS.crayons);
+    const markersOpen = getBottomOpenResting(POS.markers);
+    const oilOpen = getBottomOpenResting(POS.oilPastels);
+
     tl.to(crayonsRef.current.position, {
-      y: POS.crayons[1] + 0.03,
-      z: POS.crayons[2] + 0.035,
+      y: crayonsOpen.restingY,
+      z: crayonsOpen.restingZ,
       duration: 0.44,
       ease: 'back.out(1.4)',
     }, '-=0.18');
 
     tl.to(markersRef.current.position, {
-      y: POS.markers[1] + 0.036,
-      z: POS.markers[2] + 0.04,
+      y: markersOpen.restingY,
+      z: markersOpen.restingZ,
       duration: 0.44,
       ease: 'back.out(1.4)',
-    }, '<+0.04');
+    }, '<');
 
     tl.to(oilPastelsRef.current.position, {
-      y: POS.oilPastels[1] + 0.026,
-      z: POS.oilPastels[2] + 0.03,
+      y: oilOpen.restingY,
+      z: oilOpen.restingZ,
       duration: 0.4,
       ease: 'back.out(1.35)',
-    }, '<+0.04');
+    }, '<');
 
     tl.to([glueRef.current.position, eraserRef.current.position, paperClipsRef.current.position], {
-      y: (index, target) => target.y + 0.025 + index * 0.006,
-      z: (index, target) => target.z + 0.024 + index * 0.004,
+      y: (_, target) => target.y + OPEN_SUPPLY_LIFT,
+      z: (_, target) => target.z + OPEN_SUPPLY_FORWARD,
       duration: 0.38,
-      stagger: 0.035,
+      stagger: 0.03,
       ease: 'back.out(1.25)',
-    }, '<+0.03');
+    }, '<');
 
     const openLidItems: Array<{
       ref: RefObject<THREE.Object3D>;
@@ -725,25 +752,7 @@ export function AssetModel({
         ease: 'back.out(1.25)',
       }, at);
 
-      if (offset.rotZ !== 0) {
-        tl.to(ref.current.rotation, {
-          z: offset.rotZ,
-          duration: 0.42,
-          ease: 'power2.out',
-        }, at);
-      }
     });
-
-    tl.to([
-      crayonsRef.current.rotation,
-      oilPastelsRef.current.rotation,
-      markersRef.current.rotation,
-      glueRef.current.rotation,
-    ], {
-      z: (index) => [-0.025, 0.018, 0.026, -0.018][index] ?? 0,
-      duration: 0.42,
-      ease: 'power2.out',
-    }, '<');
 
     masterTlRef.current = tl;
     tl.play(0);
@@ -941,12 +950,11 @@ export function AssetModel({
     if (!groupRef.current) return;
 
     if (idleActive.current && rotationEnabled) {
-      const speedMul = isHovered.current ? 0.15 : 1;
-      groupRef.current.rotation.y += delta * 0.16 * speedMul;
-      groupRef.current.rotation.x =
-        CLOSED_ROOT_ROTATION.x + Math.sin(state.clock.elapsedTime * 0.4) * 0.025 * speedMul;
-      groupRef.current.position.y =
-        Math.sin(state.clock.elapsedTime * 0.55) * 0.035 * speedMul;
+      const speedMul = isHovered.current ? 0.2 : 1;
+      groupRef.current.rotation.x = CLOSED_ROOT_ROTATION.x;
+      groupRef.current.rotation.z = CLOSED_ROOT_ROTATION.z;
+      groupRef.current.rotation.y += delta * CLOSED_IDLE_YAW_SPEED * speedMul;
+      groupRef.current.position.y = 0;
     }
 
     if (isHovered.current && idleActive.current && rotationEnabled) {

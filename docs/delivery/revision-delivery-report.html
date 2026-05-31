@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>legendaryfeet — Revision Delivery Report</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    @page { size: A4 portrait; margin: 0; }
+    :root {
+      --ink: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --paper: #ffffff;
+      --wash: #f8fafc;
+      --line: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: Inter, system-ui, sans-serif;
+      font-size: 10.5pt;
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      background: #94a3b8;
+    }
+    .sheet {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto 8mm;
+      background: var(--paper);
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+    }
+    .sheet:last-child { page-break-after: auto; }
+    .sheet-body { flex: 1; padding: 14mm 16mm 0; }
+    .sheet-footer {
+      padding: 7mm 16mm 11mm;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      font-size: 8pt;
+      color: var(--muted);
+    }
+    .cover {
+      background: linear-gradient(155deg, #020617 0%, #0f172a 38%, #1d4ed8 72%, #60a5fa 100%);
+      color: #fff;
+    }
+    .cover .sheet-body { padding: 18mm 18mm 0; }
+    .cover .sheet-footer { border-top-color: rgba(255,255,255,0.14); color: rgba(255,255,255,0.72); }
+    .eyebrow {
+      font-size: 8.5pt;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.85;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 26pt; font-weight: 800; margin: 0 0 10px; letter-spacing: -0.03em; line-height: 1.08; }
+    h2 { font-size: 15pt; font-weight: 700; margin: 0 0 8px; letter-spacing: -0.02em; }
+    h3 { font-size: 10.5pt; font-weight: 700; margin: 14px 0 6px; }
+    .subtitle { font-size: 12pt; opacity: 0.92; max-width: 36ch; margin: 0 0 22px; }
+    .lead { color: var(--muted); margin-bottom: 12px; }
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .meta div {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 9.5pt;
+    }
+    .meta span { display: block; font-size: 7.5pt; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+    blockquote {
+      margin: 0 0 14px;
+      padding: 12px 14px;
+      background: var(--wash);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      font-size: 9.5pt;
+      color: #334155;
+    }
+    blockquote p { margin: 0 0 8px; }
+    blockquote p:last-child { margin: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 10px 0; }
+    th, td { border: 1px solid var(--line); padding: 7px 9px; vertical-align: top; }
+    th { background: var(--wash); font-weight: 600; }
+    .ok { color: var(--success); font-weight: 700; white-space: nowrap; }
+    .req-num { width: 28px; text-align: center; font-weight: 700; color: var(--accent); }
+    figure { margin: 12px 0 0; }
+    figure img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      display: block;
+    }
+    figcaption { font-size: 8pt; color: var(--muted); margin-top: 6px; text-align: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+    .item-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--paper);
+    }
+    .item-card .status {
+      display: inline-block;
+      background: var(--success-soft);
+      color: var(--success);
+      font-size: 8pt;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .pill {
+      font-size: 8pt;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .callout {
+      background: var(--success-soft);
+      border: 1px solid #a7f3d0;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 9pt;
+      margin-top: 12px;
+    }
+    ul { margin: 6px 0; padding-left: 18px; }
+    li { margin-bottom: 5px; }
+    code { font-size: 8.5pt; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+    .sign { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+
+  <!-- COVER -->
+  <section class="sheet cover">
+    <div class="sheet-body">
+      <div class="eyebrow">Revision delivery · May 31, 2026</div>
+      <h1>Presentation polish<br />complete</h1>
+      <p class="subtitle">Painter Pals interactive 3D art kit — all ten revision items addressed for <strong>legendaryfeet</strong>.</p>
+      <div class="meta">
+        <div><span>Client</span><strong>legendaryfeet</strong></div>
+        <div><span>Developer</span><strong>Enis Gjini</strong></div>
+        <div><span>Deliverable</span><strong>3D web showcase polish</strong></div>
+        <div><span>Scope</span><strong>No major redesign</strong></div>
+      </div>
+    </div>
+    <footer class="sheet-footer"><span>legendaryfeet — Revision Report</span><span>1</span></footer>
+  </section>
+
+  <!-- CLIENT BRIEF -->
+  <section class="sheet">
+    <div class="sheet-body">
+      <h2>Your message — scope of work</h2>
+      <p class="lead">Received May 31, 2026 · This report maps each request to the work completed in the build.</p>
+      <blockquote>
+        <p><strong>legendaryfeet</strong> — May 31, 3:55 AM</p>
+        <p>Hi, I have a few specific revision requests to ensure we're aligned:</p>
+        <p>1. Make all markers perfectly parallel to each other.<br />
+        2. Make all crayons perfectly parallel to each other.<br />
+        3. Ensure equal spacing between all markers.<br />
+        4. Ensure equal spacing between all crayons.<br />
+        5. Place the box on a perfectly flat, level position (180°).<br />
+        6. Fix the ruler alignment so it sits straight and naturally within the kit.<br />
+        7. Balance the layout of all supplies so the arrangement feels clean and intentional.<br />
+        8. Reduce any uneven gaps or crowded areas between supplies.<br />
+        9. Add subtle contact shadows beneath the supplies to improve realism.<br />
+        10. Slightly improve the lighting and depth to give the kit a more premium product-showcase appearance.</p>
+        <p>No major redesigns are needed. The goal is simply to make the presentation feel cleaner, more polished, symmetrical, and professional.</p>
+      </blockquote>
+      <div class="callout"><strong>Outcome:</strong> All 10 items completed. Screenshots in this document are captured from the current live build (<code>localhost:5173</code>).</div>
+    </div>
+    <footer class="sheet-footer"><span>Client brief</span><span>2</span></footer>
+  </section>
+
+  <!-- CHECKLIST -->
+  <section class="sheet">
+    <div class="sheet-body">
+      <h2>Revision checklist — all complete</h2>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Request</th><th>Implementation</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="req-num">1</td><td>Markers parallel</td><td>Removed open-animation skew; marker row spacing in GLB</td><td class="ok">✓ Done</td></tr>
+          <tr><td class="req-num">2</td><td>Crayons parallel</td><td>Uniform tray poses; no decorative tilt on open</td><td class="ok">✓ Done</td></tr>
+          <tr><td class="req-num">3</td><td>Equal marker spacing</td><td>20-marker row respaced in <code>ASSET.glb</code>; shifted left in tray</td><td class="ok">✓ Done</td></tr>
+          <tr><td class="req-num">4</td><td>Equal crayon spacing</td><td>Centered rows with even Z pitch (crayons / oil pastels / markers)</td><td class="ok">✓ Done</td></tr>
+          <tr><td class="req-num">5</td><td>Level box (180°)</td><td>Closed pose <code>rotation.x = 0</code>; idle = yaw only, no float</td><td class="ok">✓ Done</td></tr>
+          <tr><td class="req-num">6</td><td>Straight ruler</td><td>Ruler alignment in asset + zero tilt on lid supplies when open</td><td class="ok">✓ Done</td></tr>
+          <tr><td class="req-num">7</td><td>Balanced layout</td><td>Tray &amp; lid positions tuned; unified open lift offsets</td><td class="ok">✓ Done</td></tr>
+          <tr><td class="req-num">8</td><td>Reduce gaps / crowding</td><td>Marker overlap fix; glue/eraser/clips aligned to row rhythm</td><td class="ok">✓ Done</td></tr>
+          <tr><td class="req-num">9</td><td>Contact shadows</td><td>Single <code>ContactShadows</code> under kit; directional shadows on</td><td class="ok">✓ Done</td></tr>
+          <tr><td class="req-num">10</td><td>Premium lighting</td><td>Studio env, warm key + rim lights, material env tuning</td><td class="ok">✓ Done</td></tr>
+        </tbody>
+      </table>
+      <div class="pill-row">
+        <span class="pill">Three.js / R3F</span>
+        <span class="pill">ASSET.glb</span>
+        <span class="pill">Presentation only</span>
+        <span class="pill">Interaction unchanged</span>
+      </div>
+    </div>
+    <footer class="sheet-footer"><span>Checklist</span><span>3</span></footer>
+  </section>
+
+  <!-- #5 #9 #10 CLOSED -->
+  <section class="sheet">
+    <div class="sheet-body">
+      <h2>#5 · Level closed pose</h2>
+      <h2 style="margin-top:0;font-size:12pt;color:var(--muted);font-weight:600;">#9–10 · Shadows &amp; premium lighting</h2>
+      <div class="grid-2">
+        <div>
+          <div class="item-card">
+            <span class="status">✓ Complete</span>
+            <p><strong>#5</strong> — Box sits level when closed. Idle animation rotates slowly on Y only (no pitch wobble, no vertical bob).</p>
+          </div>
+          <div class="item-card" style="margin-top:10px;">
+            <span class="status">✓ Complete</span>
+            <p><strong>#9</strong> — One contact-shadow layer under the kit (no double shadow). Shadow aligned with centered layout.</p>
+            <p><strong>#10</strong> — Studio environment, refined key/fill/rim lights, softer material highlights.</p>
+          </div>
+        </div>
+        <figure>
+          <img src="assets/revisions/01-closed-level.png" alt="Closed kit level with contact shadow" />
+          <figcaption>Live build — closed hero view</figcaption>
+        </figure>
+      </div>
+    </div>
+    <footer class="sheet-footer"><span>Closed showcase · Lighting</span><span>4</span></footer>
+  </section>
+
+  <!-- #7 #8 OPEN -->
+  <section class="sheet">
+    <div class="sheet-body">
+      <h2>#7–8 · Balanced open layout</h2>
+      <p class="lead"><strong>#7</strong> — Supplies use consistent open resting heights. Lid items no longer receive decorative tilt. <strong>#8</strong> — Crowded marker caps separated; side accessories aligned to the same lift/forward rhythm as tray rows.</p>
+      <figure>
+        <img src="assets/revisions/02-open-showcase.png" alt="Open kit full showcase" />
+        <figcaption>Live build — open product showcase (full kit)</figcaption>
+      </figure>
+    </div>
+    <footer class="sheet-footer"><span>Open layout</span><span>5</span></footer>
+  </section>
+
+  <!-- #1-4 MARKERS CRAYONS -->
+  <section class="sheet">
+    <div class="sheet-body">
+      <h2>#1–4 · Markers &amp; crayons — parallel &amp; evenly spaced</h2>
+      <div class="grid-2">
+        <div>
+          <div class="item-card">
+            <span class="status">✓ #1–3 Markers</span>
+            <ul>
+              <li>20 markers identified in bottom row mesh</li>
+              <li>Equal pitch spacing in <code>ASSET.glb</code></li>
+              <li>Row shifted left to center in tray slot</li>
+              <li>No overlap on marker caps</li>
+            </ul>
+          </div>
+          <div class="item-card" style="margin-top:10px;">
+            <span class="status">✓ #2–4 Crayons</span>
+            <ul>
+              <li>Crayon &amp; oil pastel rows centered on X</li>
+              <li>Even Z spacing between rows</li>
+              <li>Open animation keeps supplies parallel</li>
+            </ul>
+          </div>
+        </div>
+        <figure>
+          <img src="assets/revisions/03-tray-markers-crayons.png" alt="Tray markers and crayons detail" />
+          <figcaption>Live build — bottom tray detail</figcaption>
+        </figure>
+      </div>
+    </div>
+    <footer class="sheet-footer"><span>Markers &amp; crayons</span><span>6</span></footer>
+  </section>
+
+  <!-- #6 RULER -->
+  <section class="sheet">
+    <div class="sheet-body">
+      <h2>#6 · Ruler alignment</h2>
+      <p class="lead">Ruler geometry aligned to sit straight in the lid tray. Open-state animation applies position lift only — no <code>rotZ</code> tilt on ruler, pencils, or brush.</p>
+      <figure>
+        <img src="assets/revisions/04-lid-supplies-ruler.png" alt="Lid supplies and ruler" />
+        <figcaption>Live build — lid tray (ruler, pencils, watercolor, brush)</figcaption>
+      </figure>
+    </div>
+    <footer class="sheet-footer"><span>Ruler &amp; lid</span><span>7</span></footer>
+  </section>
+
+  <!-- VIEWER + CLOSE -->
+  <section class="sheet">
+    <div class="sheet-body">
+      <h2>Viewer &amp; handoff</h2>
+      <div class="grid-2">
+        <div>
+          <h3>Preview locally</h3>
+          <ol style="padding-left:18px;font-size:9.5pt;">
+            <li>Place <code>ASSET.glb</code> in <code>public/model/</code></li>
+            <li>Run <code>npm run dev</code></li>
+            <li>Open the local URL · hard-refresh after model updates</li>
+          </ol>
+          <h3>Scripts (optional)</h3>
+          <ul>
+            <li><code>npm run polish:markers</code> — marker spacing</li>
+            <li><code>node scripts/capture-revision-screenshots.mjs</code> — refresh PDF images</li>
+          </ul>
+          <div class="sign">
+            <p><strong>Thank you, legendaryfeet.</strong></p>
+            <p style="color:var(--muted);margin:0;">This revision pass is complete per your list. Happy to fine-tune spacing or lighting if you want another pass.</p>
+            <p style="margin-top:12px;"><strong>Enis Gjini</strong><br /><span style="color:var(--muted);">Interactive 3D · Three.js / React Three Fiber</span></p>
+          </div>
+        </div>
+        <figure>
+          <img src="assets/03-options-menu.png" alt="Viewer options panel" />
+          <figcaption>Options — backgrounds, shadows toggle, export, sound &amp; haptics</figcaption>
+        </figure>
+      </div>
+    </div>
+    <footer class="sheet-footer"><span>Handoff</span><span>8</span></footer>
+  </section>
+
+</body>
+</html>

@@ -112,7 +112,7 @@ function SceneContent({
       <CameraResetBridge controlsRef={controlsRef} resetToken={resetToken} />
       <Lights />
       <Controls ref={controlsRef} />
-      <Environment preset={environmentPreset ?? 'city'} />
+      <Environment preset={environmentPreset ?? 'studio'} background={false} environmentIntensity={0.95} />
       <Center>
         <AssetModel
           src="/model/ASSET.glb"
@@ -128,17 +128,17 @@ function SceneContent({
           onSupplyTarget={onSupplyTarget}
           onStateChange={onStateChange}
         />
+        {shadowsEnabled !== false && (
+          <ContactShadows
+            position={[0, -0.46, 0]}
+            opacity={0.46}
+            scale={4.2}
+            blur={1.85}
+            far={2.1}
+            color="#141824"
+          />
+        )}
       </Center>
-      {shadowsEnabled !== false && (
-        <ContactShadows
-          position={[0, -0.55, 0]}
-          opacity={0.5}
-          scale={6}
-          blur={2.5}
-          far={3}
-          color="#1a1a2e"
-        />
-      )}
     </>
   );
 }
@@ -190,7 +190,7 @@ export function SceneCanvas({
 
   return (
     <Canvas
-      shadows={shadowsEnabled}
+      shadows={shadowsEnabled ? 'percentage' : false}
       camera={{ position: DEFAULT_CAMERA.position, fov: DEFAULT_CAMERA.fov, near: 0.1, far: 100 }}
       style={{ width: '100%', height: '100%', touchAction: 'none' }}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: true }}

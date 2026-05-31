@@ -1,0 +1,15 @@
+Hi legendaryfeet,
+
+Your presentation revision pass is complete — all 10 items from your May 31 message are done (parallel markers/crayons, even spacing, level closed pose, straight ruler, balanced layout, contact shadows, premium lighting). No major redesign.
+
+Please see the attached PDF: Painter-Pals-Revision-Delivery.pdf
+• Full checklist mapped to your numbered requests
+• Live-build screenshots (closed, open, tray detail, lid/ruler)
+• Brief technical notes for your developer handoff
+
+To preview: place ASSET.glb in public/model/, run npm run dev, open the local URL, and hard-refresh if needed.
+
+Let me know if you want the marker row nudged further — otherwise this is ready to ship.
+
+Best,
+Enis
