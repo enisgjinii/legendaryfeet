@@ -11,6 +11,7 @@
     "polish:model": "node scripts/polish-asset-glb.mjs",
     "polish:markers": "node scripts/polish-markers-spacing.mjs",
     "capture:revision-shots": "node scripts/capture-revision-screenshots.mjs",
+    "capture:delivery-media": "node scripts/capture-delivery-media.mjs",
     "pdf:revision": "node docs/delivery/generate-revision-pdf-runner.mjs"
   },
   "dependencies": {

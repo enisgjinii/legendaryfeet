@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ViewerState } from '../scene/SceneCanvas';
 import {
   BACKGROUND_LABELS,
@@ -9,6 +9,7 @@ import {
   type EnvironmentPresetId,
 } from '../../types/viewer';
 import type { ImageExportFormat, ModelExportPose, VideoExportFormat } from '../../utils/export';
+import { useVibration, type HapticPattern } from '../../hooks/useVibration';
 
 interface LiquidOptionsProps {
   background: BackgroundPresetId;
@@ -108,6 +109,10 @@ export function LiquidOptions({
   const isBusy = viewerState === 'loading' || viewerState === 'opening' || viewerState === 'closing';
   const canOpenBox = !isBusy && (viewerState === 'closed' || viewerState === 'ready');
   const canCloseBox = viewerState === 'open';
+  const { vibrate } = useVibration();
+  const triggerHaptic = useCallback((pattern: HapticPattern = 'tap') => {
+    if (canUseHaptics && isHapticsEnabled) vibrate(pattern);
+  }, [canUseHaptics, isHapticsEnabled, vibrate]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -141,7 +146,10 @@ export function LiquidOptions({
         aria-label={open ? 'Close options' : 'Open options'}
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          triggerHaptic('tap');
+          setOpen((current) => !current);
+        }}
       >
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
           <circle cx="8" cy="3.5" r="1.35" fill="currentColor" />
@@ -161,7 +169,10 @@ export function LiquidOptions({
                 role="menuitemradio"
                 aria-checked={background === id}
                 className={`liquid-options-chip${background === id ? ' is-active' : ''}`}
-                onClick={() => onBackgroundChange(id)}
+                onClick={() => {
+                  triggerHaptic('tap');
+                  onBackgroundChange(id);
+                }}
               >
                 {BACKGROUND_LABELS[id]}
               </button>
@@ -177,7 +188,10 @@ export function LiquidOptions({
                 role="menuitemradio"
                 aria-checked={environment === id}
                 className={`liquid-options-chip${environment === id ? ' is-active' : ''}`}
-                onClick={() => onEnvironmentChange(id)}
+                onClick={() => {
+                  triggerHaptic('tap');
+                  onEnvironmentChange(id);
+                }}
               >
                 {ENVIRONMENT_LABELS[id]}
               </button>
@@ -187,15 +201,39 @@ export function LiquidOptions({
           <div className="liquid-options-divider" />
 
           <p className="liquid-options-heading">Experience</p>
-          <ToggleRow label="Sound effects" pressed={isSoundEnabled} onClick={onToggleSound} />
+          <ToggleRow
+            label="Sound effects"
+            pressed={isSoundEnabled}
+            onClick={() => {
+              triggerHaptic('toggle');
+              onToggleSound();
+            }}
+          />
           <ToggleRow
             label="Haptic feedback"
             pressed={isHapticsEnabled}
-            onClick={onToggleHaptics}
+            onClick={() => {
+              if (canUseHaptics) vibrate('toggle');
+              onToggleHaptics();
+            }}
             disabled={!canUseHaptics}
           />
-          <ToggleRow label="Idle spin" pressed={isRotationEnabled} onClick={onToggleRotation} />
-          <ToggleRow label="Ground shadow" pressed={isShadowsEnabled} onClick={onToggleShadows} />
+          <ToggleRow
+            label="Idle spin"
+            pressed={isRotationEnabled}
+            onClick={() => {
+              triggerHaptic('toggle');
+              onToggleRotation();
+            }}
+          />
+          <ToggleRow
+            label="Ground shadow"
+            pressed={isShadowsEnabled}
+            onClick={() => {
+              triggerHaptic('toggle');
+              onToggleShadows();
+            }}
+          />
 
           <div className="liquid-options-divider" />
 
@@ -207,6 +245,7 @@ export function LiquidOptions({
               className="liquid-options-chip"
               disabled={!canOpenBox}
               onClick={() => {
+                triggerHaptic('open');
                 onOpenBox();
                 setOpen(false);
               }}
@@ -219,6 +258,7 @@ export function LiquidOptions({
               className="liquid-options-chip"
               disabled={!canCloseBox}
               onClick={() => {
+                triggerHaptic('close');
                 onCloseBox();
                 setOpen(false);
               }}
@@ -235,6 +275,7 @@ export function LiquidOptions({
               className="liquid-options-chip"
               disabled={viewerState === 'loading'}
               onClick={() => {
+                triggerHaptic('tap');
                 onResetView();
                 setOpen(false);
               }}
@@ -246,6 +287,7 @@ export function LiquidOptions({
               role="menuitem"
               className="liquid-options-chip"
               onClick={() => {
+                triggerHaptic('toggle');
                 onToggleFullscreen();
                 setOpen(false);
               }}
@@ -264,6 +306,7 @@ export function LiquidOptions({
               className="liquid-options-chip"
               disabled={!canExportModel || isExportingModel}
               onClick={() => {
+                triggerHaptic('success');
                 void onExportModel('closed');
                 setOpen(false);
               }}
@@ -276,6 +319,7 @@ export function LiquidOptions({
               className="liquid-options-chip"
               disabled={!canExportModel || isExportingModel}
               onClick={() => {
+                triggerHaptic('success');
                 void onExportModel('open');
                 setOpen(false);
               }}
@@ -293,6 +337,7 @@ export function LiquidOptions({
                 role="menuitem"
                 className="liquid-options-chip"
                 onClick={() => {
+                  triggerHaptic('success');
                   onExportImage(format);
                   setOpen(false);
                 }}
@@ -309,6 +354,7 @@ export function LiquidOptions({
             className={`liquid-options-action${isRecording ? ' is-recording' : ''}`}
             disabled={!canRecord && !isRecording}
             onClick={() => {
+              triggerHaptic(isRecording ? 'success' : 'toggle');
               onToggleRecording();
               if (!isRecording) setOpen(false);
             }}

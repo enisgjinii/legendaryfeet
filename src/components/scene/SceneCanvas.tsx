@@ -131,9 +131,9 @@ function SceneContent({
         {shadowsEnabled !== false && (
           <ContactShadows
             position={[0, -0.46, 0]}
-            opacity={0.46}
-            scale={4.2}
-            blur={1.85}
+            opacity={0.54}
+            scale={4}
+            blur={1.55}
             far={2.1}
             color="#141824"
           />

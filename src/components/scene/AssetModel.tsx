@@ -140,7 +140,7 @@ const POS = {
   bottomHingeLeft: [-0.13609696924686432, 0.01813346892595291, -0.11571620404720306],
   bottomHingeRight: [0.13605478405952454, 0.01813346892595291, -0.11571620404720306],
   coloredPencils: [0.016118846833705902, 0.0842912495136261, -0.12141828238964081],
-  crayons: [0, 0.012841472402215004, -0.0625],
+  crayons: [0, 0.012841472402215004, -0.064],
   eraser: [0.141, 0.01226116344332695, 0.054],
   glue: [0.159, 0.010603824630379677, 0.056],
   handleConnectionLeft: [-0.04865485429763794, 0.2432549148797989, -0.12151011824607849],
@@ -157,7 +157,7 @@ const POS = {
   latchRight: [0.13638709485530853, 0.009978469461202621, 0.11469803750514984],
   latchRightLock: [0.13638709485530853, 0.009978469461202621, 0.11145877838134766],
   lid: [-0.14382804930210114, 0.018139474093914032, -0.11303006857633591],
-  markers: [-0.02, 0.012290030717849731, 0.0625],
+  markers: [0, 0.012290030717849731, 0.064],
   oilPastels: [0, 0.012841496616601944, 0],
   paintBrush: [0.0882902592420578, 0.18838585913181305, -0.12141832709312439],
   paperClips: [0.151, 0.01194745022803545, 0.091],
@@ -175,9 +175,10 @@ const WATER_SET_CHILD_OFFSET: [number, number, number] = [
   POS.waterColor[2] - POS.plasticGlass[2],
 ];
 
-/** Level closed hero pose — slight Y turn only so the shadow footprint stays aligned. */
-const CLOSED_ROOT_ROTATION = { x: 0, y: 0.06, z: 0 };
-const OPEN_ROOT_ROTATION = { x: 0, y: Math.PI * 0.11, z: 0 };
+/** Level hero pose so the kit presents flat and centered in the viewer. */
+const CLOSED_ROOT_ROTATION = { x: 0, y: 0, z: 0 };
+const OPEN_ROOT_ROTATION = { x: 0, y: 0, z: 0 };
+const OPEN_ROOT_POSITION_Y = -0.045;
 const CLOSED_IDLE_YAW_SPEED = 0.1;
 const OPEN_SUPPLY_LIFT = 0.028;
 const OPEN_SUPPLY_FORWARD = 0.032;
@@ -203,11 +204,11 @@ const SUPPLY_NEIGHBOR_IDS: Partial<Record<SupplyTargetId, SupplyTargetId[]>> = {
 type LidSupplyId = 'watercolor' | 'paintBrush' | 'coloredPencils' | 'sharpener' | 'ruler';
 
 const LID_SUPPLY_OPEN_OFFSETS: Record<LidSupplyId, { y: number; z: number }> = {
-  watercolor: { y: 0.0165, z: 0.02 },
-  paintBrush: { y: 0.019, z: 0.022 },
-  coloredPencils: { y: 0.019, z: 0.022 },
-  sharpener: { y: 0.024, z: 0.026 },
-  ruler: { y: 0.024, z: 0.026 },
+  watercolor: { y: 0.019, z: 0.023 },
+  paintBrush: { y: 0.019, z: 0.023 },
+  coloredPencils: { y: 0.019, z: 0.023 },
+  sharpener: { y: 0.021, z: 0.025 },
+  ruler: { y: 0.021, z: 0.025 },
 };
 
 const getLidOpenResting = (
@@ -373,7 +374,7 @@ export function AssetModel({
   }, [getStaticPartObjects, openStaticPartPoses]);
 
   const { play: playSound } = useSound(soundSrc);
-  const { vibrate } = useVibration([60, 40, 90]);
+  const { vibrate } = useVibration();
 
   useEffect(() => {
     onStateChange?.('ready');
@@ -474,7 +475,7 @@ export function AssetModel({
     applyOpenStaticPartPoses();
 
     groupRef.current.rotation.set(OPEN_ROOT_ROTATION.x, OPEN_ROOT_ROTATION.y, OPEN_ROOT_ROTATION.z);
-    groupRef.current.position.set(0, 0.08, 0);
+    groupRef.current.position.set(0, OPEN_ROOT_POSITION_Y, 0);
     groupRef.current.scale.set(1, 1, 1);
   }, [applyOpenStaticPartPoses, lidRelPos, lidTuning.hingePosition, lidTuning.openRotation, resetMovingParts]);
 
@@ -624,7 +625,7 @@ export function AssetModel({
     setInteractionState('opening');
     idleActive.current = false;
     if (soundEnabled) playSound();
-    if (hapticsEnabled) vibrate();
+    if (hapticsEnabled) vibrate('open');
     onOpen?.();
 
     masterTlRef.current?.kill();
@@ -683,7 +684,7 @@ export function AssetModel({
     }, '<');
 
     tl.to(groupRef.current.position, {
-      y: 0.08,
+      y: OPEN_ROOT_POSITION_Y,
       duration: 0.75,
       ease: 'power2.out',
     }, '<');
@@ -765,7 +766,7 @@ export function AssetModel({
     onSupplyTargetClear?.();
     setInteractionState('closing');
     if (soundEnabled) playSound();
-    if (hapticsEnabled) vibrate();
+    if (hapticsEnabled) vibrate('close');
     onClose?.();
 
     masterTlRef.current?.kill();
@@ -867,14 +868,16 @@ export function AssetModel({
       return;
     }
     if (selectedSupplyTargetIdRef.current === id) {
+      if (hapticsEnabled) vibrate('tap');
       onSupplyTargetClear?.();
       setSelectedSupplyTargetId(null);
       return;
     }
 
+    if (hapticsEnabled) vibrate('select');
     onSupplyTarget?.({ id, label, object: event.object });
     setSelectedSupplyTargetId(id);
-  }, [handleToggle, onSupplyTarget, onSupplyTargetClear]);
+  }, [handleToggle, hapticsEnabled, onSupplyTarget, onSupplyTargetClear, vibrate]);
 
   useEffect(() => {
     selectedSupplyTweenRef.current?.kill();

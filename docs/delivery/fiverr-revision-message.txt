@@ -1,15 +1,27 @@
 Hi legendaryfeet,
 
-Your presentation revision pass is complete — all 10 items from your May 31 message are done (parallel markers/crayons, even spacing, level closed pose, straight ruler, balanced layout, contact shadows, premium lighting). No major redesign.
+The final visual polish revision package is complete and ready for approval.
 
-Please see the attached PDF: Painter-Pals-Revision-Delivery.pdf
-• Full checklist mapped to your numbered requests
-• Live-build screenshots (closed, open, tray detail, lid/ruler)
-• Brief technical notes for your developer handoff
+I completed the six requested polish items:
+• Markers refined to look parallel, clean, and consistently organized
+• Crayons refined to look parallel, clean, and consistently organized
+• Box leveled and centered in the presentation view
+• Ruler/lid tray alignment improved
+• Overall supply spacing and organization balanced
+• Shadows and lighting enhanced for a more premium product-showcase appearance
 
-To preview: place ASSET.glb in public/model/, run npm run dev, open the local URL, and hard-refresh if needed.
+No new feature scope was added; this was kept as a visual polish pass as requested.
 
-Let me know if you want the marker row nudged further — otherwise this is ready to ship.
+Attached / included:
+• Painter-Pals-Revision-Delivery.pdf — detailed final revision report mapped to all 6 requested items
+• painter-pals-open-animation.gif — animated proof of the open flow
+• painter-pals-open-animation.mp4 — video proof of the open flow
+• Source project files
 
-Best,
+Notes:
+• The GIF/MP4 are included as separate files because PDF viewers usually do not play embedded animation reliably.
+
+To preview locally: run npm run dev and open http://localhost:5173/
+
+Thank you,
 Enis

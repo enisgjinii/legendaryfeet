@@ -6,7 +6,9 @@ Fiverr delivery documents for **legendaryfeet** (client) — prepared by **Enis 
 
 | File | Description |
 |------|-------------|
-| **`Painter-Pals-Revision-Delivery.pdf`** | **Revision pass for legendaryfeet** — 8 pages, client brief + checklist + live screenshots |
+| **`Painter-Pals-Revision-Delivery.pdf`** | **Final revision delivery for legendaryfeet** — checklist, screenshots, animation proof page, and handoff notes |
+| `assets/revisions/painter-pals-open-animation.gif` | Animated GIF proof of the open interaction |
+| `assets/revisions/painter-pals-open-animation.mp4` | MP4 video proof of the open interaction |
 | **`Legendary-Feet-Delivery-Report.pdf`** | Main client handoff PDF — **14 pages**, print-optimized (send this on Fiverr) |
 | `client-delivery.html` | Source HTML (editable; print to PDF from browser) |
 | `assets/` | Screenshots and logo used in the report |
@@ -33,13 +35,14 @@ cd docs/delivery
 node generate-revision-pdf-runner.mjs
 ```
 
-Screenshots for the revision PDF live in `assets/revisions/` (refresh with `node ../../scripts/capture-revision-screenshots.mjs` while `npm run dev` is running).
+Screenshots and animation proof files for the revision PDF live in `assets/revisions/` (refresh with `npm run capture:delivery-media` from the repo root while `npm run dev` is running).
 
 Or open `client-delivery.html` in Chrome → **Print → Save as PDF**.
 
 ## What to send on Fiverr
 
-1. Attach **`Legendary-Feet-Delivery-Report.pdf`**
-2. Share the source code repository / zip
-3. Remind client to place `ASSET.glb` at `public/model/ASSET.glb`
-4. Include link to live preview if deployed
+1. Attach **`Painter-Pals-Revision-Delivery.pdf`**
+2. Attach **`assets/revisions/painter-pals-open-animation.gif`**
+3. Attach **`assets/revisions/painter-pals-open-animation.mp4`**
+4. Share the source code repository / zip
+5. Include link to live preview if deployed
