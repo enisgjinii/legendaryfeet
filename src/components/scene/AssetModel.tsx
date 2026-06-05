@@ -120,7 +120,7 @@ export type LidTuning = {
 
 type MeshSpec = {
   mesh?: MeshNode;
-  material: THREE.Material;
+  material?: THREE.Material | THREE.Material[];
   position: [number, number, number];
   rotation?: [number, number, number];
   scale?: [number, number, number];
@@ -178,8 +178,9 @@ const WATER_SET_CHILD_OFFSET: [number, number, number] = [
 /** Level hero pose so the kit presents flat and centered in the viewer. */
 const CLOSED_ROOT_ROTATION = { x: 0, y: 0, z: 0 };
 const OPEN_ROOT_ROTATION = { x: 0, y: 0, z: 0 };
-const OPEN_ROOT_POSITION_Y = -0.045;
-const CLOSED_IDLE_YAW_SPEED = 0.1;
+const CLOSED_ROOT_POSITION_Y = -0.08;
+const OPEN_ROOT_POSITION_Y = -0.16;
+const CLOSED_IDLE_YAW_SPEED = 0;
 const OPEN_SUPPLY_LIFT = 0.028;
 const OPEN_SUPPLY_FORWARD = 0.032;
 const SELECTED_SUPPLY_LIFT = 0.012;
@@ -439,7 +440,7 @@ export function AssetModel({
   const applyClosedExportPose = useCallback(() => {
     resetMovingParts();
     groupRef.current.rotation.set(CLOSED_ROOT_ROTATION.x, CLOSED_ROOT_ROTATION.y, CLOSED_ROOT_ROTATION.z);
-    groupRef.current.position.set(0, 0, 0);
+    groupRef.current.position.set(0, CLOSED_ROOT_POSITION_Y, 0);
     groupRef.current.scale.set(1, 1, 1);
   }, [resetMovingParts]);
 
@@ -684,7 +685,9 @@ export function AssetModel({
     }, '<');
 
     tl.to(groupRef.current.position, {
+      x: 0,
       y: OPEN_ROOT_POSITION_Y,
+      z: 0,
       duration: 0.75,
       ease: 'power2.out',
     }, '<');
@@ -808,7 +811,9 @@ export function AssetModel({
     }, '<');
 
     tl.to(groupRef.current.position, {
-      y: 0,
+      x: 0,
+      y: CLOSED_ROOT_POSITION_Y,
+      z: 0,
       duration: 0.62,
       ease: 'power2.inOut',
     }, '<');
@@ -957,7 +962,9 @@ export function AssetModel({
       groupRef.current.rotation.x = CLOSED_ROOT_ROTATION.x;
       groupRef.current.rotation.z = CLOSED_ROOT_ROTATION.z;
       groupRef.current.rotation.y += delta * CLOSED_IDLE_YAW_SPEED * speedMul;
-      groupRef.current.position.y = 0;
+      groupRef.current.position.x = 0;
+      groupRef.current.position.y = CLOSED_ROOT_POSITION_Y;
+      groupRef.current.position.z = 0;
     }
 
     if (isHovered.current && idleActive.current && rotationEnabled) {
@@ -992,6 +999,7 @@ export function AssetModel({
       onPointerOut={onPointerOut}
       dispose={null}
       rotation={[CLOSED_ROOT_ROTATION.x, CLOSED_ROOT_ROTATION.y, CLOSED_ROOT_ROTATION.z]}
+      position={[0, CLOSED_ROOT_POSITION_Y, 0]}
       scale={[baseScale, baseScale, baseScale]}
     >
       <ModelMesh mesh={nodes.Base} material={materials.Base_Lid} position={POS.base} />
@@ -1134,7 +1142,7 @@ export function AssetModel({
         <ModelMesh
           ref={rulerRef}
           mesh={nodes.Ruler}
-          material={materials.TopTrayItems}
+          material={nodes.Ruler.material}
           position={lidRelPos.ruler}
           onClick={(event) => handleSupplyTarget(event, 'ruler', 'Ruler')}
         />
