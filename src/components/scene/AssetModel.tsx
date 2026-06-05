@@ -183,6 +183,7 @@ const OPEN_ROOT_POSITION_Y = -0.16;
 const CLOSED_IDLE_YAW_SPEED = 0;
 const OPEN_SUPPLY_LIFT = 0.028;
 const OPEN_SUPPLY_FORWARD = 0.032;
+const MARKERS_OPEN_X_OFFSET = -0.01;
 const SELECTED_SUPPLY_LIFT = 0.012;
 const SELECTED_SUPPLY_FORWARD_OFFSET = 0.036;
 const SUPPLY_COLLISION_CLEARANCE = 0.01;
@@ -453,7 +454,7 @@ export function AssetModel({
     const markersOpen = getBottomOpenResting(POS.markers);
     const oilOpen = getBottomOpenResting(POS.oilPastels);
     crayonsRef.current.position.set(crayonsOpen.restingX, crayonsOpen.restingY, crayonsOpen.restingZ);
-    markersRef.current.position.set(markersOpen.restingX, markersOpen.restingY, markersOpen.restingZ);
+    markersRef.current.position.set(markersOpen.restingX + MARKERS_OPEN_X_OFFSET, markersOpen.restingY, markersOpen.restingZ);
     oilPastelsRef.current.position.set(oilOpen.restingX, oilOpen.restingY, oilOpen.restingZ);
     glueRef.current.position.set(POS.glue[0], POS.glue[1] + OPEN_SUPPLY_LIFT, POS.glue[2] + OPEN_SUPPLY_FORWARD);
     eraserRef.current.position.set(POS.eraser[0], POS.eraser[1] + OPEN_SUPPLY_LIFT, POS.eraser[2] + OPEN_SUPPLY_FORWARD);
@@ -554,7 +555,12 @@ export function AssetModel({
   const getSupplyTargets = useCallback((): SupplyHoverTarget[] => [
     { id: 'crayons', object: crayonsRef.current, ...getBottomOpenResting(POS.crayons) },
     { id: 'oilPastels', object: oilPastelsRef.current, ...getBottomOpenResting(POS.oilPastels) },
-    { id: 'markers', object: markersRef.current, ...getBottomOpenResting(POS.markers) },
+    {
+      id: 'markers',
+      object: markersRef.current,
+      ...getBottomOpenResting(POS.markers),
+      restingX: getBottomOpenResting(POS.markers).restingX + MARKERS_OPEN_X_OFFSET,
+    },
     { id: 'glue', object: glueRef.current, restingX: POS.glue[0], restingY: POS.glue[1] + OPEN_SUPPLY_LIFT, restingZ: POS.glue[2] + OPEN_SUPPLY_FORWARD },
     { id: 'eraser', object: eraserRef.current, restingX: POS.eraser[0], restingY: POS.eraser[1] + OPEN_SUPPLY_LIFT, restingZ: POS.eraser[2] + OPEN_SUPPLY_FORWARD },
     { id: 'paperClips', object: paperClipsRef.current, restingX: POS.paperClips[0], restingY: POS.paperClips[1] + OPEN_SUPPLY_LIFT, restingZ: POS.paperClips[2] + OPEN_SUPPLY_FORWARD },
@@ -712,6 +718,7 @@ export function AssetModel({
     }, '-=0.18');
 
     tl.to(markersRef.current.position, {
+      x: markersOpen.restingX + MARKERS_OPEN_X_OFFSET,
       y: markersOpen.restingY,
       z: markersOpen.restingZ,
       duration: 0.44,

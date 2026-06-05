@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Painter Pals Ruler and Framing Revision Report</title>
+  <style>
+    @page { size: A4 portrait; margin: 0; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      color: #172033;
+      background: #d7dde8;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 18mm;
+      background: #fff;
+      page-break-after: always;
+    }
+    .page:last-child { page-break-after: auto; }
+    .eyebrow {
+      margin-bottom: 10px;
+      color: #2563eb;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 14px;
+    }
+    p {
+      margin: 0 0 10px;
+      color: #475569;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 22px 0;
+    }
+    .box {
+      padding: 12px 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 12px;
+    }
+    .box strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #0f172a;
+      font-size: 13px;
+    }
+    blockquote {
+      margin: 14px 0;
+      padding: 14px 16px;
+      border-left: 4px solid #2563eb;
+      border-radius: 0 8px 8px 0;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: #475569;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    li { margin-bottom: 7px; }
+    table {
+      width: 100%;
+      margin-top: 12px;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      padding: 9px 10px;
+      border: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      color: #0f172a;
+      text-align: left;
+    }
+    .ok {
+      color: #047857;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .footer {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+      color: #64748b;
+      font-size: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+    code {
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #eef2f7;
+      color: #0f172a;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <section class="page">
+    <div class="eyebrow">Revision report · June 5, 2026</div>
+    <h1>Painter Pals ruler and presentation framing update</h1>
+    <p>This report documents the focused revision completed for the 3D art kit viewer after the client requested a clearer classroom ruler and no unrelated product changes.</p>
+
+    <div class="meta">
+      <div class="box"><strong>Project</strong>Painter Pals interactive 3D art kit viewer</div>
+      <div class="box"><strong>Developer</strong>Enis Gjini</div>
+      <div class="box"><strong>Revision scope</strong>Ruler appearance and presentation framing</div>
+      <div class="box"><strong>Status</strong>Completed and verified</div>
+    </div>
+
+    <h2>Client request</h2>
+    <blockquote>
+      Hi Enis,<br /><br />
+      The alignment improvements look good.<br /><br />
+      One thing I noticed is that the ruler itself doesn't quite read as a ruler visually. The positioning is fine, but the model appears somewhat generic compared to the other supplies.<br /><br />
+      Could you improve the ruler's appearance so it is more immediately recognizable as a classroom ruler? For example, clearer ruler markings, more realistic proportions, or details that help it visually read as a ruler within the kit. its a 6 inch ruler.<br /><br />
+      No other changes are needed. Everything else looks great.
+    </blockquote>
+
+    <h2>What was corrected</h2>
+    <table>
+      <thead>
+        <tr><th>Area</th><th>Issue</th><th>Fix</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Ruler material</td>
+          <td>The ruler was being rendered with the shared top-tray material, which caused incorrect color/texture artifacts.</td>
+          <td>The ruler now uses <code>nodes.Ruler.material</code>, preserving the authored GLB ruler appearance.</td>
+          <td class="ok">Complete</td>
+        </tr>
+        <tr>
+          <td>Ruler appearance</td>
+          <td>Runtime overlays were removed because the client wanted the actual 3D model ruler, not additional generated styling.</td>
+          <td>The viewer now displays only the original <code>Ruler</code> mesh node from the 3D model.</td>
+          <td class="ok">Complete</td>
+        </tr>
+        <tr>
+          <td>Desktop framing</td>
+          <td>The model sat too high in the desktop presentation view.</td>
+          <td>The closed and open root positions were lowered so the kit sits more naturally below center.</td>
+          <td class="ok">Complete</td>
+        </tr>
+        <tr>
+          <td>Centering</td>
+          <td>Manual x-offsets and closed-state idle rotation made the model drift off center.</td>
+          <td>Root x/z positioning was reset to neutral, and closed idle spin was disabled to keep the model centered.</td>
+          <td class="ok">Complete</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="footer"><span>Painter Pals revision report</span><span>1</span></div>
+  </section>
+
+  <section class="page">
+    <h2>Implementation details</h2>
+    <p>The revision was intentionally limited to the 3D scene component. No new UI, new product feature, cart behavior, or unrelated asset change was introduced.</p>
+
+    <h3>Files updated</h3>
+    <ul>
+      <li><code>src/components/scene/AssetModel.tsx</code> — adjusted root presentation positioning and ruler material binding.</li>
+    </ul>
+
+    <h3>Technical summary</h3>
+    <ul>
+      <li>Set the closed presentation y-position to <code>-0.08</code> so the closed kit sits lower on desktop and mobile.</li>
+      <li>Set the open presentation y-position to <code>-0.16</code> so the open kit sits lower in the showcase view.</li>
+      <li>Kept x/z position neutral at <code>0</code> during open and close animations for consistent centering.</li>
+      <li>Disabled closed idle rotation by setting <code>CLOSED_IDLE_YAW_SPEED</code> to <code>0</code>, avoiding pivot-based visual drift.</li>
+      <li>Changed the ruler from <code>materials.TopTrayItems</code> to <code>nodes.Ruler.material</code> so it renders exactly as authored in the GLB.</li>
+    </ul>
+
+    <h3>Verification completed</h3>
+    <ul>
+      <li><code>npm run build</code> passed.</li>
+      <li><code>npm run lint</code> passed.</li>
+      <li>Desktop closed and open states were visually checked for centering and lowered placement.</li>
+      <li>The ruler was visually checked in the open kit and confirmed to display as the original dark ruler mesh with markings.</li>
+    </ul>
+
+    <h3>Risk notes</h3>
+    <ul>
+      <li>No model geometry was regenerated for this revision.</li>
+      <li>No extra ruler overlay geometry remains in the React scene.</li>
+      <li>The untracked file <code>public/model/ASSET.textClipping</code> was not modified.</li>
+    </ul>
+
+    <div class="footer"><span>Implementation and verification</span><span>2</span></div>
+  </section>
+</body>
+</html>
